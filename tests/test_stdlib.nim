@@ -38,30 +38,30 @@ suite "lfn stdlib":
     check subseqValue == @[2, 3]
     check subseqToEndValue == @[3, 4]
 
-  test "CLOS-lite defclass/make-instance from lfn file (#66)":
+  test "CLOS-lite defclass/make-instance from lfn file":
     check rexName == "Rex"
     check rexBreed == "corgi"
     check rexSpeaks == "woof"
     check genericSpeaks == "..."
 
-  test ":accessor's generated setter assigns through set! (#75)":
+  test ":accessor's generated setter assigns through set!":
     check rexRenamed == "Fido"
 
-  test ":initform fills an omitted slot with a non-zero default, incl. an inherited slot (#78)":
+  test ":initform fills an omitted slot with a non-zero default, incl. an inherited slot":
     check whiskersName == "Whiskers"
     check whiskersSound == "meow"
     check whiskersLives == 9
 
-  test "an explicit make-instance argument still overrides its :initform (#78)":
+  test "an explicit make-instance argument still overrides its :initform":
     check tomSound == "hiss"
     check tomLives == 1
 
-  test ":initarg resolves an inherited slot, alongside the raw field name (#85)":
+  test ":initarg resolves an inherited slot, alongside the raw field name":
     check fidoName == "Fido"
     check fidoBreed == "corgi"
     check buddyName == "Buddy"
     check buddyBreed == "lab"
 
-  test ":initarg composes with :initform (#85)":
+  test ":initarg composes with :initform":
     check tweetySong == "tweet"
     check robinSong == "chirp"

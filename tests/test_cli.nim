@@ -229,7 +229,7 @@ doAssert publicHappy != publicSad
       check not output.contains("Error:")
 
   # ---------------------------------------------------------------------------
-  # multi-file lfn imports (#10)
+  # multi-file lfn imports
   # ---------------------------------------------------------------------------
 
   test "imports another lfn file by relative path":
@@ -286,7 +286,7 @@ doAssert publicHappy != publicSad
     check exitCode != 0
     check output.contains("lfn file imports are only allowed at the top level of a module")
 
-  test "defmacro-proc helpers imported alongside a macro remain callable (#89)":
+  test "defmacro-proc helpers imported alongside a macro remain callable":
     discard writeTempLfn("lfn cli macro-proc import", "helpers.lfn", """
 (defmacro-proc dbl (n) (* 2 n))
 (defmacro quad (x) `(* ,(dbl 2) ,x))
@@ -300,7 +300,7 @@ doAssert publicHappy != publicSad
     check exitCode == 0
     check output.contains("40")
 
-  test "a macro imported transitively still expands correctly (#89)":
+  test "a macro imported transitively still expands correctly":
     discard writeTempLfn("lfn cli transitive macro import", "b.lfn", """
 (defmacro inner (x) `(+ ,x 1))
 """)
@@ -317,7 +317,7 @@ doAssert publicHappy != publicSad
     check exitCode == 0
     check output.contains("50")
 
-  test "an imported macro's introduced bindings stay hygienic at the call site (#89)":
+  test "an imported macro's introduced bindings stay hygienic at the call site":
     discard writeTempLfn("lfn cli imported macro hygiene", "helpers.lfn", """
 (defmacro swap-ish (a) `(let ((tmp ,a)) (+ tmp 1)))
 """)
@@ -330,7 +330,7 @@ doAssert publicHappy != publicSad
     check exitCode == 0
     check output.contains("101")
 
-  test "a macro name colliding across files is a compile error, either import order (#89)":
+  test "a macro name colliding across files is a compile error, either import order":
     discard writeTempLfn("lfn cli macro name collision", "helpers.lfn", """
 (defmacro twice (x) `(* 2 ,x))
 """)
@@ -351,7 +351,7 @@ doAssert publicHappy != publicSad
     check defineFirstOutput.contains("duplicate macro definition: twice")
 
   # ---------------------------------------------------------------------------
-  # --emit nim (#69)
+  # --emit nim
   # ---------------------------------------------------------------------------
 
   test "check --emit nim prints the emitted nim source between markers":
@@ -451,7 +451,7 @@ doAssert publicHappy != publicSad
     check output.contains("-- (nim arg passthrough) is only valid with run/compile/check")
 
   # ---------------------------------------------------------------------------
-  # shim (#53 partial): nim-importable modules
+  # shim (https://github.com/takeiteasy/lfn/issues/5 partial): nim-importable modules
   # ---------------------------------------------------------------------------
 
   test "shim writes a nim module that plain nim can import":

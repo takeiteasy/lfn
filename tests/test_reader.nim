@@ -73,14 +73,14 @@ suite "reader valid syntax":
     check forms[2].renderSyntax() == "|has\\|pipe|"
     check forms[3].sym == "has\\slash"
     # `\` is not a render delimiter on its own, but the symbol was read via
-    # `|...|` — renderSyntax preserves that (#46) rather than dropping the
+    # `|...|` — renderSyntax preserves that rather than dropping the
     # pipes, so re-expanded LFN source round-trips faithfully.
     check forms[3].renderSyntax() == "|has\\\\slash|"
     for form in forms:
       check form.escaped
       checkSpans(form)
 
-  test "escaped symbols round-trip through renderSyntax regardless of shape (#46)":
+  test "escaped symbols round-trip through renderSyntax regardless of shape":
     # `**` alone reads as a bare (unescaped) symbol, so it renders bare too —
     # renderSymbol's own ambiguity rules decide that case, not `escaped`.
     let bareStar = readAll("**", "bare.lfn")
@@ -88,7 +88,7 @@ suite "reader valid syntax":
     check bareStar[0].renderSyntax() == "**"
     # `|**|` is read escaped; renderSyntax preserves the `|...|` form even
     # though the underlying symbol has no delimiter characters requiring it,
-    # so re-expanded source keeps the unexported-operator meaning (#46).
+    # so re-expanded source keeps the unexported-operator meaning.
     let escapedStar = readAll("|**|", "escaped.lfn")
     check escapedStar[0].escaped
     check escapedStar[0].sym == "**"
@@ -243,7 +243,7 @@ suite "reader malformed syntax":
     expectReaderError("{.inline", "unterminated pragma")
     expectReaderError("{.", "unterminated pragma")
 
-suite "reader incomplete-input detection (#14)":
+suite "reader incomplete-input detection":
   # The REPL (repl.nim) uses `incomplete` to decide whether to keep reading
   # more lines rather than reporting a broken input outright — it should be
   # true exactly for "ran out of input while inside an open form", and false

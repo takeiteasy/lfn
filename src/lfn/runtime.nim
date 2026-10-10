@@ -77,7 +77,7 @@ template lfnStmt*(body: untyped) =
     body
 
 template lfnReplShow*(body: untyped) =
-  ## Wraps a value expression the `lfn repl` (#14) reads at top level so its
+  ## Wraps a value expression the `lfn repl` reads at top level so its
   ## result gets printed once, consistently. Same `compiles(discard body)`
   ## dispatch as `lfnStmt` above, so a void form (an assignment, a loop,
   ## `discard`, …) simply runs for effect and prints nothing rather than
@@ -101,7 +101,7 @@ template lfnReplShow*(body: untyped) =
     body
 
 template lfnMatchArity*(x: untyped; n: static[int]; exact: static[bool]): bool =
-  ## Arity test for a `match` (#13) vector pattern against a tuple, array, or
+  ## Arity test for a `match` vector pattern against a tuple, array, or
   ## seq scrutinee. Tuples have no `.len`, so `compiles(len(x))` picks
   ## between the two: an indexable-but-lenless value (a tuple) always passes
   ## — its arity was already fixed by its type, so Nim itself would reject
@@ -242,7 +242,7 @@ proc lfnMakeArray*[T](n: int; fill: T): seq[T] =
 
 type
   LfnThrow* = ref object of CatchableError
-    ## Shared base raised by `throw` (#55) — every `catch`/`throw` pair in a
+    ## Shared base raised by `throw` — every `catch`/`throw` pair in a
     ## program raises/catches this same type, discriminated at runtime by
     ## `tag` rather than by a distinct Nim exception type per label. `tag` is
     ## the label spelling with its leading `:` stripped (`blockLabelName`),
@@ -259,7 +259,7 @@ type
     value*: T
 
 proc newLfnThrow*[T](tag: string; value: T): LfnThrowVal[T] =
-  ## Builds the exception object raised by `(throw :tag value)` (#55). The
+  ## Builds the exception object raised by `(throw :tag value)`. The
   ## backend wraps the call to this in a raw `nnkRaiseStmt` (see `emitThrow`)
   ## rather than calling a `{.noreturn.}` proc directly, purely to follow the
   ## same convention `emitRaise`/`emitBreakFrom` already use for their own
@@ -271,7 +271,7 @@ proc newLfnThrow*[T](tag: string; value: T): LfnThrowVal[T] =
   LfnThrowVal[T](tag: tag, value: value, msg: "unhandled lfn throw :" & tag)
 
 template lfnCatch*(tagName: static string; body: untyped): untyped =
-  ## Implements `(catch :tag body…)` (#55). `body` is `typeof`'d directly (no
+  ## Implements `(catch :tag body…)`. `body` is `typeof`'d directly (no
   ## type slot in the surface syntax to draw the carried type from), unlike
   ## `emitLabelledBlock`'s carrier for `break-from` — that copies the body
   ## with same-target `break-from`s erased before taking `typeof`, since a
@@ -301,7 +301,7 @@ template lfnCatch*(tagName: static string; body: untyped): untyped =
 
 template lfnInitarg*(name: string) {.pragma.}
   ## The field pragma `defclass` attaches to a slot carrying an `:initarg`
-  ## (#85) — `(name Type :initarg :nom)` emits the object field as
+  ## `(name Type :initarg :nom)` emits the object field as
   ## `name {.lfnInitarg: "nom".}: Type`. `lfnMakeInstance` reads this pragma
   ## back off the field via `getImpl` (not `getTypeImpl`, which normalizes
   ## a type and has historically dropped field pragmas) to map an external
@@ -377,7 +377,7 @@ proc lfnCollectClassShape(typeSym: NimNode): tuple[fields: seq[string], initargs
     cur = parentSym
 
 macro lfnMakeInstance*(T: typedesc; args: varargs[untyped]): untyped =
-  ## Implements `make-instance` (#85): builds the same `nnkObjConstr` as
+  ## Implements `make-instance`: builds the same `nnkObjConstr` as
   ## `new` (backend.nim's `emitNew`), after resolving each initializer's
   ## name against `T`'s fields and `:initarg`-tagged fields across its
   ## whole inheritance chain (`lfnCollectClassShape`) — visibility a

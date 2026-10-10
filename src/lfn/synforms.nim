@@ -2,7 +2,7 @@
 ## forms, used identically by both the lowering pass (lower.nim) and the
 ## emission pass (backend.nim). Kept in one place so the two passes cannot
 ## silently disagree on where generic params, pragmas, and bodies sit in the
-## form (see #43).
+## form.
 
 import ./diagnostics
 import ./syntax
@@ -47,7 +47,7 @@ type StaticWhenClause* = object
 proc parseStaticWhenClauses*(sx: Syntax; requireElse: bool): seq[StaticWhenClause] =
   ## Parses `(static-when (test body…)… [(else body…)])` into its clauses,
   ## shared by `lower.nim` and `backend.nim` so the two passes can't
-  ## disagree on shape (#32). `requireElse` is true in expression position —
+  ## disagree on shape. `requireElse` is true in expression position —
   ## a `static-when` whose tests are all false has no value there, so an
   ## expression-position use without `else` is rejected here rather than
   ## letting Nim fail obscurely on the resulting `when` with no matching
@@ -146,12 +146,12 @@ proc formName*(sx: Syntax): string =
 proc isKeywordSym*(sx: Syntax): bool =
   ## True for a `:field`-style keyword symbol — used both by macro `&key`
   ## parameter parsing (expand.nim) and by destructuring object patterns
-  ## (`[:name n]`, #47).
+  ## (`[:name n]`).
   sx.kind == sxSymbol and sx.sym.len >= 2 and sx.sym[0] == ':'
 
 proc isObjectPattern*(pattern: Syntax): bool =
-  ## A destructuring vector pattern (#12) is an *object* pattern (matches by
-  ## field name, #47) rather than a positional one when its first element is
+  ## A destructuring vector pattern is an *object* pattern (matches by
+  ## field name) rather than a positional one when its first element is
   ## a `:field` keyword; anything else — including an empty vector — is
   ## positional.
   pattern.kind == sxVector and pattern.items.len > 0 and pattern.items[0].isKeywordSym()
@@ -199,7 +199,7 @@ proc validateObjectPattern(pattern: Syntax; names: var seq[Syntax]; rejectObject
       i += 1
 
 proc validatePattern*(pattern: Syntax; names: var seq[Syntax]; rejectObjectIn: string = "") =
-  ## Validates a destructuring pattern (#12/#47) — a positional vector
+  ## Validates a destructuring pattern — a positional vector
   ## pattern `[a b]` / `[head & rest]`, or an object pattern `[:field ...]` —
   ## optionally nested, and collects every name that must be declared,
   ## skipping `_` (the discard placeholder). `&` marks the final element of a
@@ -210,7 +210,7 @@ proc validatePattern*(pattern: Syntax; names: var seq[Syntax]; rejectObjectIn: s
   ## `rejectObjectIn`, when non-empty, names the context (e.g. "macro
   ## parameters") in which object patterns are not meaningful and should be
   ## rejected with a dedicated diagnostic; it propagates into nested patterns
-  ## too. `match` (#48) no longer routes through here for object patterns —
+  ## too. `match` no longer routes through here for object patterns —
   ## it validates and lowers them itself, since a match object pattern's
   ## field targets are arbitrary match patterns, not plain binding targets.
   if pattern.items.len == 0:
@@ -249,13 +249,13 @@ const declFormHeads = [
 ]
   ## The statement heads `lower.nim`'s `lowerStmt` and `backend.nim`'s
   ## `emitStmt` both switch on. Shared here (see the module comment) so
-  ## `repl.nim`'s decl/expression classification (#14) — "does this
+  ## `repl.nim`'s decl/expression classification — "does this
   ## top-level form declare something, or produce a printable value?" —
   ## can't drift from what the lowering/emission passes actually treat as a
   ## declaration or void statement.
 
 proc isDeclForm*(sx: Syntax): bool =
-  ## True for a top-level form the REPL (#14) should treat as a declaration
+  ## True for a top-level form the REPL should treat as a declaration
   ## or void statement — never wrapped for value printing — rather than a
   ## printable expression. Covers every head `lowerStmt`/`emitStmt` special-
   ## case (`declFormHeads`), plus a `block` when any of its direct children
@@ -274,7 +274,7 @@ proc isDeclForm*(sx: Syntax): bool =
   if head == "static-when":
     # Same rule as `block`: a static-when carrying a declaration (e.g. a
     # per-platform `proc`) in any clause must stay a declaration for the
-    # REPL (#14), even though other clauses' bodies may be plain expressions.
+    # REPL, even though other clauses' bodies may be plain expressions.
     for i in 1 ..< sx.items.len:
       let clause = sx.items[i]
       if clause.kind != sxList:
@@ -308,7 +308,7 @@ proc sectionTargetNames(target: Syntax; names: var seq[string]) =
 
 proc declaredNames*(sx: Syntax): seq[string] =
   ## The top-level name(s) a decl form (`isDeclForm`) binds — used by the
-  ## REPL (#14) to detect when a new transcript entry redefines an earlier
+  ## REPL to detect when a new transcript entry redefines an earlier
   ## one. Every returned name has its export marker (trailing `*`) already
   ## stripped, so `(proc f* …)` and a later `(proc f …)` are recognized as
   ## the same binding. Best-effort: an unrecognized or malformed shape

@@ -23,7 +23,7 @@
 ; both compile down to nothing but `(var name args...)`. Their distinct CL
 ; semantics (defvar sets only if unbound; defparameter always resets) are
 ; not a macro-expansion-time property; they only become observable when the
-; same name is re-entered, which only happens in `lfn repl` (#14), so the
+; same name is re-entered, which only happens in `lfn repl`, so the
 ; REPL — not this macro — is what tells the two apart, by checking a
 ; re-entered name's *raw* head symbol before deciding whether to keep the
 ; old value or replace it.
@@ -261,7 +261,7 @@
   ; Collects the values paired with a given option key (`:accessor`,
   ; `:reader`, or `:initform`), skipping every other key/value pair. Called
   ; once per key so `:accessor` and `:reader` each generate their own set of
-  ; procs (see #75).
+  ; procs.
   (if (nil? opts)
       '()
       (if (= (first opts) key)

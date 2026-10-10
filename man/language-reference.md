@@ -822,7 +822,7 @@ against literals/ranges, `match` additionally destructures and binds.
 (match shape
   (0                "zero")                 ; literal
   ('Red             "stop")                 ; 'sym — equality (enum labels, consts)
-  ([h & t] :when (> h 10)  "big head")      ; vector pattern (#12) + guard
+  ([h & t] :when (> h 10)  "big head")      ; vector pattern + guard
   (n                (* n 2))                ; bare symbol — binds
   (_                "other"))               ; wildcard
 ```
@@ -864,7 +864,7 @@ pattern: `(PATTERN :when guard-expr body…)`. The guard can reference names
 the pattern just bound, including a field bound under `(of Type pattern)`.
 
 If no clause matches, `match` raises `ValueError` at runtime — there is no
-static exhaustiveness check; see the tracker.
+static exhaustiveness check; see the [issues](https://github.com/takeiteasy/lfn/issues).
 
 ### `block`
 

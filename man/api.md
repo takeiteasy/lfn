@@ -22,4 +22,4 @@ Doc comments cover every module: the public API surface (`cli`, `compiler`, `syn
 
 ## Publishing
 
-The canonical source lives on sourcehut; a GitHub mirror is used only to publish releases. Pushing a `v*` tag to GitHub triggers a workflow (`.github/workflows/release.yml`) that runs `nimble docs` and publishes the result to GitHub Pages, and builds release binaries attached to the corresponding GitHub release. Docs therefore track the latest tagged release, not the sourcehut trunk.
+The canonical source lives on GitHub. Pushing a `v*` tag triggers a workflow (`.github/workflows/release.yml`) that runs `nimble docs` and publishes the result to GitHub Pages, and builds release binaries attached to the corresponding GitHub release. Docs therefore track the latest tagged release, not the trunk branch.

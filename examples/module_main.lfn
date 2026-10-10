@@ -1,4 +1,4 @@
-; Splitting a project across multiple .lfn files (#10) — (import ./path.lfn)
+; Splitting a project across multiple .lfn files — (import ./path.lfn)
 ; inline-includes another LFN source file, sharing macro visibility.
 (import ./module_helpers.lfn)
 

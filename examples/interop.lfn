@@ -20,7 +20,7 @@
 (proc hypotenuseMeters ((a Meters) (b Meters)) (: float)
   (hypotenuse a b))    ; `a`/`b` convert to `float` implicitly
 
-; Custom operator proc (#29) — `|op|` names a proc after the operator
+; Custom operator proc — `|op|` names a proc after the operator
 ; symbol; a trailing `*` exports it. `+*` here defines an exported `+`
 ; overload for `Meters`, callable both from LFN (prefix, like any call) and
 ; infix from plain Nim.

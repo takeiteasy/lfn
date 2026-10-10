@@ -55,52 +55,52 @@ suite "macro expansion":
 """
     check sx.renderSyntax() == "(if true (block (echo \"yes\") 3) nil)"
 
-  test "expands a destructuring pattern in a required macro parameter (#47)":
+  test "expands a destructuring pattern in a required macro parameter":
     let sx = expandOne """
 (defmacro swap ([a b]) `(list ,b ,a))
 (swap (1 2))
 """
     check sx.renderSyntax() == "(list 2 1)"
 
-  test "expands a nested destructuring pattern in a macro parameter (#47)":
+  test "expands a nested destructuring pattern in a macro parameter":
     let sx = expandOne """
 (defmacro firstOfFirst ([[a b] c]) a)
 (firstOfFirst ((1 2) 3))
 """
     check sx.renderSyntax() == "1"
 
-  test "expands a rest capture in a macro parameter pattern (#47)":
+  test "expands a rest capture in a macro parameter pattern":
     let sx = expandOne """
 (defmacro headTail ([head & rest]) `(list ,head ,@rest))
 (headTail (1 2 3))
 """
     check sx.renderSyntax() == "(list 1 2 3)"
 
-  test "rejects a macro argument arity mismatch against a pattern parameter (#47)":
+  test "rejects a macro argument arity mismatch against a pattern parameter":
     expectExpandError("""
 (defmacro swap ([a b]) `(list ,b ,a))
 (swap (1 2 3))
 """, "macro argument has 3 elements, destructuring pattern expects 2")
 
-  test "rejects a non-list macro argument against a pattern parameter (#47)":
+  test "rejects a non-list macro argument against a pattern parameter":
     expectExpandError("""
 (defmacro swap ([a b]) `(list ,b ,a))
 (swap 1)
 """, "macro argument does not match destructuring pattern shape")
 
-  test "rejects an object pattern in a macro parameter (#47)":
+  test "rejects an object pattern in a macro parameter":
     expectExpandError("""
 (defmacro bad ([:name n]) n)
 (bad (1))
 """, "object patterns are not supported in macro parameters")
 
-  test "rejects a duplicate name across a macro parameter pattern (#47)":
+  test "rejects a duplicate name across a macro parameter pattern":
     expectExpandError("""
 (defmacro bad ([a a]) a)
 (bad (1 2))
 """, "duplicate macro parameter: a")
 
-  test "named block evaluates like an anonymous block in a macro body (#41)":
+  test "named block evaluates like an anonymous block in a macro body":
     let sx = expandOne """
 (defmacro pick ()
   (block :result 1 2 3))
@@ -108,7 +108,7 @@ suite "macro expansion":
 """
     check sx.renderSyntax() == "3"
 
-  test "break-from is rejected inside a macro body (#41)":
+  test "break-from is rejected inside a macro body":
     expectExpandError("""
 (defmacro pick ()
   (block :result (break-from :result 1) 2))
@@ -227,7 +227,7 @@ suite "macro expansion":
 """, "macro expansion depth exceeded")
 
   # ---------------------------------------------------------------------------
-  # macro-time builtins (#70)
+  # macro-time builtins
   # ---------------------------------------------------------------------------
 
   test "arithmetic builtins incl. int/float promotion":
@@ -288,7 +288,7 @@ suite "macro expansion":
 """
     check sx.renderSyntax() == """("foo" bar "abc")"""
 
-  test "type predicates discriminate each syntax kind (#80)":
+  test "type predicates discriminate each syntax kind":
     let sx = expandOne """
 (defmacro test1 ()
   (list (symbol? 'a) (symbol? 1)
@@ -303,7 +303,7 @@ suite "macro expansion":
     check sx.renderSyntax() ==
       "(true false true false true false true false true false true false true false)"
 
-  test "syntax? is no longer a macro-time builtin (#80)":
+  test "syntax? is no longer a macro-time builtin":
     expectExpandError("""
 (defmacro bad () (syntax? 1))
 (bad)
@@ -328,7 +328,7 @@ suite "macro expansion":
 """, "unknown macro-time function: frobnicate")
 
   # ---------------------------------------------------------------------------
-  # defmacro-proc (#70)
+  # defmacro-proc
   # ---------------------------------------------------------------------------
 
   test "defmacro-proc recursion drives a defmacro":
@@ -419,14 +419,14 @@ suite "macro expansion":
   test "rejects a defmacro-proc that shadows a builtin":
     expectExpandError("(defmacro-proc first (x) x)", "cannot redefine macro-time builtin: first")
 
-  test "rejects a defmacro-proc that shadows a new type predicate (#80)":
+  test "rejects a defmacro-proc that shadows a new type predicate":
     expectExpandError("(defmacro-proc vector? (x) x)", "cannot redefine macro-time builtin: vector?")
 
   test "rejects a defmacro-proc that shadows a special form":
     expectExpandError("(defmacro-proc if (x) x)", "cannot redefine macro-time builtin: if")
 
   # ---------------------------------------------------------------------------
-  # CLOS-lite defclass/make-instance (#66)
+  # CLOS-lite defclass/make-instance
   # ---------------------------------------------------------------------------
 
   test "rejects a defclass slot that isn't a list":
@@ -447,7 +447,7 @@ suite "macro expansion":
   test "rejects more than one defclass superclass":
     expectCoreExpandError("(defclass Bad (A B) ((name string)))", "defclass supports a single superclass")
 
-  test ":accessor generates a getter and a setter; :reader generates a getter only (#75)":
+  test ":accessor generates a getter and a setter; :reader generates a getter only":
     let forms = expandSource("(defclass C () ((n string :accessor cN) (m string :reader cM)))", "expand-test.lfn")
     let rendered = renderForms(forms)
     check rendered.contains("proc cN ")
@@ -455,34 +455,34 @@ suite "macro expansion":
     check rendered.contains("proc cM ")
     check not rendered.contains("cM=")
 
-  test ":initform is accepted and lowers into the object field's default slot (#78)":
+  test ":initform is accepted and lowers into the object field's default slot":
     let forms = expandSource("""(defclass C () ((n string :initform "anon") (m int)))""", "expand-test.lfn")
     let rendered = renderForms(forms)
     check rendered.contains("""(n string "anon")""")
     check rendered.contains("(m int)")
 
-  test ":initform composes with :accessor (#78)":
+  test ":initform composes with :accessor":
     let forms = expandSource("""(defclass C () ((n string :accessor cN :initform "anon")))""", "expand-test.lfn")
     let rendered = renderForms(forms)
     check rendered.contains("""(n string "anon")""")
     check rendered.contains("proc cN ")
     check rendered.contains("proc cN= ")
 
-  test "rejects a duplicate :initform on one defclass slot (#78)":
+  test "rejects a duplicate :initform on one defclass slot":
     expectCoreExpandError(
       "(defclass Bad () ((name string :initform \"a\" :initform \"b\")))",
       "defclass slot has more than one :initform")
 
-  test "an unknown defclass slot option is still rejected alongside :initform (#78)":
+  test "an unknown defclass slot option is still rejected alongside :initform":
     expectCoreExpandError("(defclass Bad () ((name string :foo bar :initform \"a\")))", "defclass: unknown slot option :foo")
 
-  test ":initarg lowers into a pragma'd field carrying the keyword's text (#85)":
+  test ":initarg lowers into a pragma'd field carrying the keyword's text":
     let forms = expandSource("""(defclass C () ((n string :initarg :nom) (m int)))""", "expand-test.lfn")
     let rendered = renderForms(forms)
     check rendered.contains("""(n (pragma (: lfnInitarg ":nom")) string)""")
     check rendered.contains("(m int)")
 
-  test ":initarg composes with :accessor and :initform (#85)":
+  test ":initarg composes with :accessor and :initform":
     let forms = expandSource(
       """(defclass C () ((n string :accessor cN :initarg :nom :initform "anon")))""", "expand-test.lfn")
     let rendered = renderForms(forms)
@@ -490,23 +490,23 @@ suite "macro expansion":
     check rendered.contains("proc cN ")
     check rendered.contains("proc cN= ")
 
-  test "make-instance expands to the lfnMakeInstance Nim macro (#85)":
+  test "make-instance expands to the lfnMakeInstance Nim macro":
     let forms = expandSource("""(make-instance C (n "x"))""", "expand-test.lfn")
     check renderForms(forms) == """(lfnMakeInstance C (n "x"))"""
 
-  test "rejects a duplicate :initarg on one defclass slot (#85)":
+  test "rejects a duplicate :initarg on one defclass slot":
     expectCoreExpandError(
       "(defclass Bad () ((name string :initarg :a :initarg :b)))",
       "defclass slot has more than one :initarg")
 
-  test "an unknown defclass slot option is still rejected alongside :initarg (#85)":
+  test "an unknown defclass slot option is still rejected alongside :initarg":
     expectCoreExpandError("(defclass Bad () ((name string :foo bar :initarg :nom)))", "defclass: unknown slot option :foo")
 
-  test "rejects a non-symbol defclass :initarg value (#85)":
+  test "rejects a non-symbol defclass :initarg value":
     expectCoreExpandError("(defclass Bad () ((name string :initarg 1)))", "defclass slot accessor/reader/initarg value must be a symbol")
 
   # ---------------------------------------------------------------------------
-  # automatic template hygiene (#11)
+  # automatic template hygiene
   # ---------------------------------------------------------------------------
 
   test "quasiquoted let auto-renames its own literal binding":
@@ -541,7 +541,7 @@ suite "macro expansion":
     check innerBoundName.hygieneId != 0
     check outerBoundName.hygieneId != innerBoundName.hygieneId
 
-  test "a destructuring pattern's bound names are hygienically renamed (#47)":
+  test "a destructuring pattern's bound names are hygienically renamed":
     let sx = expandOne """
 (defmacro grab-first-two (xs) `(let (([a b] ,xs)) (+ a b)))
 (let ((a 99)) (grab-first-two [1 2 3]))
@@ -558,7 +558,7 @@ suite "macro expansion":
     check bodyRefA.hygieneId == boundA.hygieneId
     check bodyRefB.hygieneId == boundB.hygieneId
 
-  test "an object pattern's shorthand key is hygienically renamed to an explicit form (#47)":
+  test "an object pattern's shorthand key is hygienically renamed to an explicit form":
     let sx = expandOne """
 (defmacro grab-name (p) `(let (([:name] ,p)) name))
 (let ((name 5)) (grab-name x))
@@ -594,7 +594,7 @@ suite "macro expansion":
 """, "unhygienic expects exactly one symbol argument")
 
   # ---------------------------------------------------------------------------
-  # var/const section and single-declaration hygiene (#62)
+  # var/const section and single-declaration hygiene
   # ---------------------------------------------------------------------------
 
   test "a var section's target is hygienically renamed, visible to a following sibling":
@@ -658,10 +658,10 @@ suite "macro expansion":
     check boundName.hygieneId == 0
 
   # ---------------------------------------------------------------------------
-  # routine parameter hygiene (#84)
+  # routine parameter hygiene
   # ---------------------------------------------------------------------------
 
-  test "proc params are hygienically renamed; the name and generic params are not (#84)":
+  test "proc params are hygienically renamed; the name and generic params are not":
     let sx = expandOne """
 (defmacro m () `(proc adder [T] ((self int)) (: int) (+ self 1)))
 (m)
@@ -678,7 +678,7 @@ suite "macro expansion":
     let bodyRef = procForm.items[5].items[1]
     check bodyRef.hygieneId == paramName.hygieneId
 
-  test "do params are hygienically renamed the same way proc params are (#84)":
+  test "do params are hygienically renamed the same way proc params are":
     let sx = expandOne """
 (defmacro m () `(do ((self int)) (: int) (+ self 1)))
 (m)
@@ -688,7 +688,7 @@ suite "macro expansion":
     check paramName.hygieneId != 0
     check doForm.items[3].items[1].hygieneId == paramName.hygieneId
 
-  test "a proc param default is renamed with the accumulating scope, seeing an earlier param (#84)":
+  test "a proc param default is renamed with the accumulating scope, seeing an earlier param":
     let sx = expandOne """
 (defmacro m () `(proc adder ((a int) (b int a)) (: int) (+ a b)))
 (m)
@@ -700,7 +700,7 @@ suite "macro expansion":
     check aName.hygieneId != 0
     check bDefault.hygieneId == aName.hygieneId
 
-  test "a proc's own literal param name doesn't capture an identically-named caller symbol (#84)":
+  test "a proc's own literal param name doesn't capture an identically-named caller symbol":
     let sx = expandOne """
 (defmacro m (bodyExpr) `(let ((self 999) (f (proc adder ((self int)) (: int) (+ self 1)))) ,bodyExpr))
 (m self)
@@ -722,7 +722,7 @@ suite "macro expansion":
     check macroArg.hygieneId == 0
 
   # ---------------------------------------------------------------------------
-  # labelled loop hygiene (#54)
+  # labelled loop hygiene
   # ---------------------------------------------------------------------------
 
   test "a labelled for inside a template keeps its label unrenamed and still renames the loop var":

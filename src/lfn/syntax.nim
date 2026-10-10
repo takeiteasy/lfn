@@ -31,7 +31,7 @@ type
       hygieneId*: int
       escaped*: bool  ## true when read via the reader's `|...|` escaped-symbol
                        ## syntax — marks `sym` as literal, so a trailing `*`
-                       ## is never interpreted as an export marker (#46).
+                       ## is never interpreted as an export marker.
     of sxList, sxVector:
       items*: seq[Syntax]
 
@@ -150,7 +150,7 @@ proc isSetterName*(s: string): bool =
 proc isValidRoutineName*(s: string): bool =
   ## A routine (proc/method/func/…) name must be a plain identifier
   ## (optionally with a trailing `*` export marker), a setter name
-  ## (`ident=`, see #75), or entirely operator characters (see #29) — not a
+  ## (`ident=`), or entirely operator characters — not a
   ## mix of plain-identifier and operator characters otherwise, which Nim
   ## cannot express as an `ident`, an `nnkAccQuoted` operator, or a setter.
   if isOperatorName(s):
@@ -171,12 +171,12 @@ proc splitExportMarker*(sym: string; escaped, allowOperator: bool):
   ## the proc that builds a `Diagnostic`, imported into every caller.)
   ##
   ## `escaped` is true for a name read via the reader's `|...|` syntax
-  ## (#46) — inside `|...|` a trailing `*` is never an export marker, so
+  ## Inside `|...|` a trailing `*` is never an export marker, so
   ## `|**|` is the unexported two-char operator `**` rather than exported
   ## `*`. An escaped non-operator name ending in `*` (e.g. `|foo*|`) is
   ## rejected: there is no way to apply an export marker inside `|...|`.
   ##
-  ## `allowOperator` (routine names only — see #29) additionally accepts
+  ## `allowOperator` (routine names only) additionally accepts
   ## operator names (`+`, `+*`, `**`, …) when unescaped, which are made
   ## entirely of operator characters, so a trailing `*` is ambiguous between
   ## "the operator itself" and "export marker". The marker only applies when
@@ -224,8 +224,8 @@ proc isRangeShaped*(sx: Syntax): bool =
   sx.kind == sxList and sx.items.len > 0 and sx.items[0].isSymbol("..")
 
 proc isRangeForm*(sx: Syntax): bool =
-  ## True for `(.. lo hi)` — the range form used by `for` loops and, per
-  ## ticket #22, `case` of-branches (`(of (.. lo hi) body…)`).
+  ## True for `(.. lo hi)` — the range form used by `for` loops and
+  ## `case` of-branches (`(of (.. lo hi) body…)`).
   sx.isRangeShaped and sx.items.len == 3
 
 proc isCaseValueList*(sx: Syntax): bool =

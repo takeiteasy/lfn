@@ -85,7 +85,7 @@ proc isBreakFromForm(sx: Syntax): bool =
 
 proc isLoopControlForm(sx: Syntax): bool =
   ## True for a bare or labelled `(break)`/`(break :name)`/`(continue)`/
-  ## `(continue :name)` (#54) — like `break-from`, always noreturn from the
+  ## `(continue :name)` — like `break-from`, always noreturn from the
   ## enclosing named block's own fallthrough, so `emitNamedBlockBody` must
   ## not try to assign its (nonexistent) value into the block's carrier.
   sx.kind == sxList and sx.items.len > 0 and
@@ -145,7 +145,7 @@ proc eraseBreakFrom(sx: Syntax; targetKey: string; underLoop: bool = false): Syn
   ## every `(break-from :name …)` *targeting `targetKey`* becomes the
   ## `noreturnMarker` above, dropping its value entirely.
   ##
-  ## A bare `(break)`/`(continue)` — labelled or not (#54) — gets the same
+  ## A bare `(break)`/`(continue)` — labelled or not — gets the same
   ## treatment, but *only* when it is not nested inside a further loop form
   ## within this same body: such a loop-nested one always resolves to that
   ## inner loop (blocks, named or anonymous, never capture bare loop
@@ -243,13 +243,13 @@ proc identForSymbol(ctx: var EmitContext; sx: Syntax; symKind = nskLet): NimNode
   ## `symKind` is only consulted the first time a given `hygieneId` is seen
   ## (i.e. at its declaration site) — it picks the Nim symbol kind the
   ## `genSym` is created with, so a hygienic/gensym'd symbol declared as a
-  ## `proc`/`do` parameter emits `nskParam` (see #81; a `let`-kind symbol in
+  ## `proc`/`do` parameter emits `nskParam` (a `let`-kind symbol in
   ## `nnkFormalParams` position is a hard Nim error, "cannot use symbol of
   ## kind 'let' as a 'param'") and one declared as a `for` binding emits
-  ## `nskForVar` (see #82; likewise a hard error, "cannot use symbol of kind
+  ## `nskForVar` (likewise a hard error, "cannot use symbol of kind
   ## 'let' as a 'forVar'") instead of the default `nskLet`.
   ## `except Type as e` bindings deliberately keep the `nskLet` default —
-  ## audited under #82: Nim has no dedicated except-binding symbol kind, and
+  ## audited for this case: Nim has no dedicated except-binding symbol kind, and
   ## `nskLet` is what it accepts there, so `emitExceptBranch` passes no
   ## `symKind` and needs no change.
   ## Reference sites pass no `symKind` and must resolve to the exact same
@@ -456,7 +456,7 @@ proc emitContinue(ctx: var EmitContext; sx: Syntax): NimNode =
 proc emitNamedBlockBody(ctx: var EmitContext; items: openArray[Syntax]; carrier: NimNode): NimNode =
   ## Emits the inside of a labelled block's `block LBL: …`. Every non-tail
   ## item — and every `break-from`/bare or labelled `break`/`continue`
-  ## (#54), wherever it appears — emits as a plain statement (a
+  ## wherever it appears — emits as a plain statement (a
   ## `break-from` assigns its own value into `carrier`, if any, and breaks;
   ## see `emitBreakFrom`; a bare/labelled `break`/`continue` never produces
   ## a value at all, and always exits past this block, per
@@ -542,7 +542,7 @@ proc emitLabelledBlock(ctx: var EmitContext; sx: Syntax): NimNode =
 proc emitPatternIdentDefs(ctx: var EmitContext; pattern: Syntax; valueNode: NimNode; symKind: NimSymKind; defs: var seq[NimNode]) =
   ## Emits a hidden temp (`genSym`) bound to `valueNode`, plus one
   ## `nnkIdentDefs` per pattern name indexing — or, for a `& rest` capture,
-  ## slicing — into that temp; an object pattern (#47) instead dot-accesses
+  ## slicing — into that temp; an object pattern instead dot-accesses
   ## each named field. A nested pattern recurses with a fresh temp bound to
   ## its element's accessor expression. Mirrors lower.nim's `validatePattern`,
   ## which runs first in the normal compiler pipeline (`lfnModule`/`lfnExpr`)
@@ -652,7 +652,7 @@ proc emitSectionBindingIdentDefs(ctx: var EmitContext; binding: Syntax; mutable:
   ## value), a `var` section binding may omit the value when the target
   ## carries an explicit type — the value slot is then emitted empty
   ## (zero-initialized), matching emitVarDecl's single-declaration behavior.
-  ## `const` sections always require a value. `target` may also (#47) be a
+  ## `const` sections always require a value. `target` may also be a
   ## destructuring pattern, in which case every identDefs the pattern binds
   ## is returned — a pattern target never carries a type, so it always
   ## requires a value.
@@ -728,7 +728,7 @@ proc emitIfBranchExpr(ctx: var EmitContext; branch: Syntax): NimNode =
   ## `discard`, giving the branch type `void` rather than `typeof(nil)`. A
   ## bare `nnkNilLit` there previously unified against the other branch's
   ## type (or against `void`/noreturn, e.g. `(if c (raise …) nil)`), which
-  ## crashed the Nim compiler with `getTypeDescAux(tyAnything)` (#73).
+  ## crashed the Nim compiler with `getTypeDescAux(tyAnything)`.
   if branch.kind == sxNil:
     nnkDiscardStmt.newTree(newEmptyNode()).attachLineInfo(branch)
   else:
@@ -749,7 +749,7 @@ proc emitIfStmt(ctx: var EmitContext; sx: Syntax): NimNode =
   ).attachLineInfo(sx)
 
 proc emitStaticWhen(ctx: var EmitContext; sx: Syntax): NimNode =
-  ## `(static-when (test body…)… [(else body…)])` (#32), expression
+  ## `(static-when (test body…)… [(else body…)])`, expression
   ## position — requires an `else` clause (enforced by
   ## `parseStaticWhenClauses`, shared with `lower.nim`); a `when` with no
   ## matching branch has no value. Each branch wraps its body the same way
@@ -766,7 +766,7 @@ proc emitStaticWhen(ctx: var EmitContext; sx: Syntax): NimNode =
   result = result.attachLineInfo(sx)
 
 proc emitStaticWhenStmt(ctx: var EmitContext; sx: Syntax): NimNode =
-  ## Statement/module position of `static-when` (#32) — `else` is optional;
+  ## Statement/module position of `static-when` — `else` is optional;
   ## an all-false `when` with no `else` simply contributes nothing, exactly
   ## like Nim's own `when` at statement scope.
   let clauses = parseStaticWhenClauses(sx, requireElse = false)
@@ -841,7 +841,7 @@ proc emitSet(ctx: var EmitContext; sx: Syntax): NimNode =
 
 proc emitParam(ctx: var EmitContext; param: Syntax; patternDefs: var seq[NimNode]): NimNode =
   ## Emits one `nnkIdentDefs` for the formal-params list. A destructured
-  ## parameter (#47) — `([a b] Point)` — instead emits a synthetic gensym'd
+  ## parameter — `([a b] Point)` — instead emits a synthetic gensym'd
   ## carrier param and appends the pattern's accessor `nnkIdentDefs` to
   ## `patternDefs`, for the caller to assemble into a body-prelude
   ## `nnkLetSection` (see `emitLambda`/`emitRoutine`).
@@ -883,7 +883,7 @@ proc emitLambda(ctx: var EmitContext; sx: Syntax): NimNode =
   var bodyNode = ctx.emitBodyExpr(sx.items.toOpenArray(bodyStart, sx.items.high), sx)
   ctx.bareBreakLabel = savedBareBreak
   if patternDefs.len > 0:
-    # Destructured params (#47) bind via a body-prelude `let` section, same
+    # Destructured params bind via a body-prelude `let` section, same
     # shape as `emitLetLike` and `emitMatchClauseBody`.
     var section = nnkLetSection.newTree()
     for identDefs in patternDefs:
@@ -1121,9 +1121,8 @@ proc isCaseClause(sx: Syntax): bool =
 
 proc emitObjectFieldDef(ctx: var EmitContext; field: Syntax): NimNode =
   ## Emits one `nnkIdentDefs` for a `(name Type)` / `(name {.p.} Type)` /
-  ## `(name Type default)` / `(name {.p.} Type default)` field (#76) —
-  ## shared by the plain-field loop and each variant branch's field list
-  ## (#65), since lowering already validated both have the same shape.
+  ## `(name Type default)` / `(name {.p.} Type default)` field —
+  ## shared by the plain-field loop and each variant branch's field list, since lowering already validated both have the same shape.
   let parts = field.objectFieldParts()
   if not parts.ok:
     raiseCompilerError(field.span, "object field must be (name Type [default])")
@@ -1136,7 +1135,7 @@ proc emitObjectFieldDef(ctx: var EmitContext; field: Syntax): NimNode =
 
 proc emitVariantBranch(ctx: var EmitContext; branch: Syntax): NimNode =
   ## Emits one `nnkOfBranch`/`nnkElse` for a `case` clause's `(of tag
-  ## field…)` / `(of [tag1 tag2 …] field…)` / `(else field…)` branch (#65).
+  ## field…)` / `(of [tag1 tag2 …] field…)` / `(else field…)` branch.
   ## An empty field list emits `nnkRecList(newNilLit())` — Nim's spelling for
   ## an empty variant branch, i.e. `discard` in the record body.
   let isElse = branch.items[0].isSymbol("else")
@@ -1162,7 +1161,7 @@ proc emitObjectType(ctx: var EmitContext; sx: Syntax): NimNode =
   ## Emits `(object [of Base] (field type) … [(case name Type) (of
   ## tag field…)|(else field…) …])` as `nnkObjectTy`. The optional `(of
   ## Base)` clause at items[1] populates the inheritance slot; the optional
-  ## trailing `(case …)` clause (#65) populates an `nnkRecCase` appended to
+  ## trailing `(case …)` clause populates an `nnkRecCase` appended to
   ## the same `nnkRecList` as the plain fields — lowering has already
   ## validated the body's shape (at most one `case`, running to the end of
   ## the object), so this just walks it and emits directly.
@@ -1302,7 +1301,7 @@ proc emitNew(ctx: var EmitContext; sx: Syntax): NimNode =
     ).attachLineInfo(field)
 
 proc emitTupleNew(ctx: var EmitContext; sx: Syntax): NimNode =
-  ## Emits `(tuple-new Type (field value) …)` (#35) as
+  ## Emits `(tuple-new Type (field value) …)` as
   ## `Type((field: value, …))` — an object-constructor-style call wrapping a
   ## tuple constructor, the shape Nim requires to build a *named* tuple type
   ## rather than an anonymous structural tuple.
@@ -1417,7 +1416,7 @@ proc emitForCore(ctx: var EmitContext; sx: Syntax): NimNode =
   ## Builds `(for [:name] CLAUSE body…)`, wrapped per `emitLoopBody`.
   ## Always returns a statement node (`void`) — the same node is used
   ## unmodified in both statement and expression context; a loop has no
-  ## value (#73).
+  ## value.
   let labelSx = loopLabelOrNil(sx)
   let clauseIdx = if labelSx != nil: 2 else: 1
   let clause = sx.items[clauseIdx]
@@ -1495,15 +1494,14 @@ proc emitCaseStmt(ctx: var EmitContext; sx: Syntax): NimNode =
       result.add nnkElse.newTree(body).attachLineInfo(branch)
 
 # ---------------------------------------------------------------------------
-# match (#13)
+# match
 # ---------------------------------------------------------------------------
 
 proc emitMatchObjectTest(ctx: var EmitContext; pattern: Syntax; tmp: NimNode): NimNode
 
 proc emitMatchTest(ctx: var EmitContext; pattern: Syntax; tmp: NimNode): NimNode =
   ## Builds the boolean test for one match pattern against `tmp`. Mirrors
-  ## lower.nim's `lowerMatchPattern` — see #43 for the general
-  ## lower.nim/backend.nim shape-duplication this follows.
+  ## lower.nim's `lowerMatchPattern`, the same lower.nim/backend.nim shape duplication this follows.
   case pattern.kind
   of sxNil:
     nnkInfix.newTree(ident("=="), tmp.copyNimTree(), newNilLit()).attachLineInfo(pattern)
@@ -1535,7 +1533,7 @@ proc emitMatchTest(ctx: var EmitContext; pattern: Syntax; tmp: NimNode): NimNode
       # 'sym — equality against the symbol's value (an enum label, a const, …).
       nnkInfix.newTree(ident("=="), tmp.copyNimTree(), ctx.identForSymbol(pattern.items[1])).attachLineInfo(pattern)
     elif pattern.items.len > 0 and pattern.items[0].isSymbol("of"):
-      # (of Type) / (of Type pattern) — a runtime type test (#48), `and`ed
+      # (of Type) / (of Type pattern) — a runtime type test, `and`ed
       # with the nested pattern's test evaluated against a `Type(tmp)`
       # downcast so subclass-only fields resolve.
       let ofTest = nnkInfix.newTree(ident("of"), tmp.copyNimTree(), identForTypeSymbol(pattern.items[1])).attachLineInfo(pattern)
@@ -1549,7 +1547,7 @@ proc emitMatchTest(ctx: var EmitContext; pattern: Syntax; tmp: NimNode): NimNode
 
 proc emitMatchObjectTest(ctx: var EmitContext; pattern: Syntax; tmp: NimNode): NimNode =
   ## Builds the conjunction of each field target's test against `tmp.field`
-  ## (#48) — a bare-symbol/`_`/shorthand target contributes `true` (matching
+  ## A bare-symbol/`_`/shorthand target contributes `true` (matching
   ## `emitMatchTest`'s `sxSymbol` arm), so a pattern that only binds reduces
   ## to `true` overall.
   var i = 0
@@ -1571,7 +1569,7 @@ proc emitMatchObjectTest(ctx: var EmitContext; pattern: Syntax; tmp: NimNode): N
 proc emitMatchBindings(ctx: var EmitContext; pattern: Syntax; tmp: NimNode): seq[NimNode]
 
 proc emitMatchObjectBindings(ctx: var EmitContext; pattern: Syntax; tmp: NimNode; defs: var seq[NimNode]) =
-  ## Emits each field target's bindings (#48) against `tmp.field`, recursing
+  ## Emits each field target's bindings against `tmp.field`, recursing
   ## `emitMatchBindings` per target; a bare-symbol/shorthand target binds the
   ## field's value directly.
   var i = 0
@@ -1595,8 +1593,8 @@ proc emitMatchObjectBindings(ctx: var EmitContext; pattern: Syntax; tmp: NimNode
 proc emitMatchBindings(ctx: var EmitContext; pattern: Syntax; tmp: NimNode): seq[NimNode] =
   ## Emits the accessor `nnkIdentDefs` a match pattern binds against `tmp` —
   ## a bare symbol binds the whole scrutinee; a vector pattern destructures
-  ## it via #12's `emitPatternIdentDefs`, or (#48) an object pattern's field
-  ## targets via `emitMatchObjectBindings`; `(of Type pattern)` (#48) binds
+  ## it via `emitPatternIdentDefs`, or an object pattern's field
+  ## targets via `emitMatchObjectBindings`; `(of Type pattern)` binds
   ## the nested pattern against a `Type(tmp)` downcast; every other pattern
   ## kind (literals, `_`, `'sym`) binds nothing.
   case pattern.kind
@@ -1721,7 +1719,7 @@ proc emitWhileCore(ctx: var EmitContext; sx: Syntax): NimNode =
   ## Builds `(while [:name] COND body…)`, wrapped per `emitLoopBody`.
   ## Always returns a statement node (`void`) — the same node is used
   ## unmodified in both statement and expression context; a loop has no
-  ## value (#73).
+  ## value.
   let labelSx = loopLabelOrNil(sx)
   let condIdx = if labelSx != nil: 2 else: 1
   let condNode = ctx.emitExpr(sx.items[condIdx])
@@ -1759,7 +1757,7 @@ proc emitExceptBranch(ctx: var EmitContext; branch: Syntax; asExpr: bool): NimNo
     result.add stmts
 
 proc emitCatchCore(ctx: var EmitContext; sx: Syntax; asExpr: bool): NimNode =
-  ## Shared implementation for `(catch :tag body…)` (#55) in expression and
+  ## Shared implementation for `(catch :tag body…)` in expression and
   ## statement contexts — mirrors `emitTryCore`'s `asExpr` split. Unlike a
   ## named `block`, there is no carrier var or label frame to manage here:
   ## the whole form lowers to a single call/wrap of the runtime's `lfnCatch`
@@ -1782,7 +1780,7 @@ proc emitCatchStmt(ctx: var EmitContext; sx: Syntax): NimNode =
   ctx.emitCatchCore(sx, false)
 
 proc emitThrow(ctx: var EmitContext; sx: Syntax): NimNode =
-  ## Emits `(throw :tag value)` (#55) as a raw `nnkRaiseStmt` raising the
+  ## Emits `(throw :tag value)` as a raw `nnkRaiseStmt` raising the
   ## runtime's `newLfnThrow(...)` — see the doc comment on `newLfnThrow` for
   ## why this is a literal `raise` node rather than a call to a
   ## `{.noreturn.}` proc. Left unwrapped in expression position — like
@@ -1895,7 +1893,7 @@ proc emitExpr(ctx: var EmitContext; sx: Syntax): NimNode =
       # wrapping it with a `nil` filler. A `block: <loop>; nil` filler gave
       # the loop type `typeof(nil)`, which an `auto`-inferred routine tail
       # (or any other value position) could not resolve, crashing the Nim
-      # compiler with `getTypeDescAux(tyAnything)` (#73). `void` is correct:
+      # compiler with `getTypeDescAux(tyAnything)`. `void` is correct:
       # this is the same node the statement-position dispatch below emits.
       ctx.emitForCore(sx)
     elif sx.items[0].isSymbol("while"):

@@ -1,7 +1,6 @@
 name: Release
 
-# This mirror is only pushed to when cutting a release, so this workflow
-# triggers on version tags rather than on every push to main.
+# Runs on version tags only, so ordinary pushes do not build or publish.
 on:
   push:
     tags:

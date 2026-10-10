@@ -1,4 +1,4 @@
-; Pattern matching (#13) — a (match ...) form separate from `case`: it adds
+; Pattern matching — a (match ...) form separate from `case`: it adds
 ; structural destructuring and binding on top of case's literal/range
 ; matching.
 
@@ -42,7 +42,7 @@
 (echo (match [1 2] ([a b] (+ a b)) (_ 0)))
 (echo (match (@ [11 2 3]) ([h & _] :when (> h 10) "big") (_ "small")))
 
-; Object-variant patterns (#48) — two composable pattern kinds, neither
+; Object-variant patterns — two composable pattern kinds, neither
 ; needing LFN to know a type's field order at compile time:
 ;
 ;   (of Type)          — tests the scrutinee's runtime type via Nim's `of`

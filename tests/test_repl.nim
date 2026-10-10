@@ -1,4 +1,4 @@
-## End-to-end tests for `lfn repl` (#14), driving the built `src/lfn/lfn`
+## End-to-end tests for `lfn repl`, driving the built `src/lfn/lfn`
 ## binary with piped stdin — unlike `test_cli.nim`'s `runCommand`, these
 ## need to *write* to the child's stdin and close it, since the REPL reads
 ## interactively and only exits on EOF.
@@ -134,11 +134,11 @@ suite "lfn repl":
     check exitCode == 0
     check output.strip().splitLines()[^1] == "105"
 
-  test "a static-when carrying a proc (#32) is a declaration and redefines cleanly":
+  test "a static-when carrying a proc is a declaration and redefines cleanly":
     # Matches the "a proc redefinition replaces the earlier one" test above:
     # checks only the first and last printed values, not exact line-for-line
     # equality — a redefinition can cause an earlier entry's now-changed
-    # output to reprint too (known limitation #93), independent of #32.
+    # output to reprint too (known limitation https://github.com/takeiteasy/lfn/issues/8), independent of the static-when feature.
     let (output, exitCode) = runRepl(@[
       "(static-when ((defined this_symbol_is_never_defined_32) " &
         "(proc f () (: int) 1)) (else (proc f () (: int) 2)))",

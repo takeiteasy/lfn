@@ -37,18 +37,18 @@ suite "lowering validation":
   test "rejects set! for unknown bindings":
     expectLowerError("(set! x 2)", "not a mutable local")
 
-  test "allows set! to a dot-field place, incl. on a let binding (#75)":
+  test "allows set! to a dot-field place, incl. on a let binding":
     discard lowerExpr(readOne("(let ((o 1)) (set! (. o field) 2))", "lower-test.lfn"))
     discard lowerExpr(readOne("(var ((o 1)) (set! (. o field) 2))", "lower-test.lfn"))
 
-  test "allows set! to an at-index place, incl. on a let binding (#75)":
+  test "allows set! to an at-index place, incl. on a let binding":
     discard lowerExpr(readOne("(let ((s 1)) (set! (at s 0) 2))", "lower-test.lfn"))
     discard lowerExpr(readOne("(var ((s 1)) (set! (at s 0) 2))", "lower-test.lfn"))
 
-  test "allows set! to a slice place (#75)":
+  test "allows set! to a slice place":
     discard lowerExpr(readOne("(let ((s 1)) (set! (slice s 0 1) 2))", "lower-test.lfn"))
 
-  test "allows set! to an accessor-call place (#75)":
+  test "allows set! to an accessor-call place":
     discard lowerExpr(readOne("(let ((o 1)) (set! (fieldName o) 2))", "lower-test.lfn"))
 
   test "rejects set! to a dot-method-call place":
@@ -63,7 +63,7 @@ suite "lowering validation":
   test "rejects duplicate bindings":
     expectLowerError("(let ((x 1) (x 2)) x)", "duplicate binding")
 
-  test "allows list/tuple destructuring bindings (#12)":
+  test "allows list/tuple destructuring bindings":
     discard lowerExpr(readOne("(let (([a b] pair)) (+ a b))", "lower-test.lfn"))
     discard lowerExpr(readOne("(var (([a b] pair)) (set! a 1) a)", "lower-test.lfn"))
 
@@ -102,7 +102,7 @@ suite "lowering validation":
   test "rejects pragma clause on a destructuring binding":
     expectLowerError("(let (([a b] {.used.} pair)) (+ a b))", "destructuring pattern cannot carry a pragma clause")
 
-  test "allows destructuring in var/const sections (#47)":
+  test "allows destructuring in var/const sections":
     discard lowerModule(readAll("(var (([a b] pair)))\n(set! a 1)\na", "lower-test.lfn"))
     discard lowerModule(readAll("(const (([a b] pair)))\na", "lower-test.lfn"))
 
@@ -116,15 +116,15 @@ suite "lowering validation":
   test "rejects destructuring in an untyped do/proc parameter":
     expectLowerError("(do ([a b]) a)", "a destructured parameter requires a type annotation")
 
-  test "allows a typed destructuring do parameter (#47)":
+  test "allows a typed destructuring do parameter":
     discard lowerExpr(readOne("(do (([a b] Pair)) (+ a b))", "lower-test.lfn"))
 
-  test "allows a parameter default (#77)":
+  test "allows a parameter default":
     discard lowerExpr(readOne("(do ((x int 5)) x)", "lower-test.lfn"))
     discard lowerExpr(readOne("(do ((x [seq int] (list 1 2))) x)", "lower-test.lfn"))
 
-  test "rejects a do parameter default referencing an earlier parameter (#86)":
-    # Allowed for `proc` (#77, see test_lower's proc-family suite / #84
+  test "rejects a do parameter default referencing an earlier parameter":
+    # Allowed for `proc` (see test_lower's proc-family suite and the
     # backend fixtures), but miscompiles for `do` — Nim resolves a
     # proc-*value*'s formal-param defaults incorrectly against an earlier
     # param, and a `do` is always called through such a value. No codegen
@@ -133,10 +133,10 @@ suite "lowering validation":
     expectLowerError("(do ((a int) (b int a)) b)",
       "a `do` parameter default cannot reference an earlier parameter")
 
-  test "rejects a do parameter default referencing an earlier hygienic/gensym'd parameter (#86)":
+  test "rejects a do parameter default referencing an earlier hygienic/gensym'd parameter":
     # Built directly (not via the reader) so both `a` occurrences share a
     # `hygieneId`, as a hygiene-renamed or `gensym`'d name would — matching
-    # the ticket's report that #86 also reproduces with such names.
+    # the reported case, which also fails with such names.
     let span = Span(file: "lower-test.lfn", line: 1, col: 1, endLine: 1, endCol: 1)
     let aDecl = newSymbol("a", span, hygieneId = 7)
     let aRef = newSymbol("a", span, hygieneId = 7)
@@ -154,20 +154,20 @@ suite "lowering validation":
     except CompilerError as err:
       check err.diagnostic.message.contains("a `do` parameter default cannot reference an earlier parameter")
 
-  test "allows a do parameter default referencing an unrelated earlier-declared name (#77)":
+  test "allows a do parameter default referencing an unrelated earlier-declared name":
     discard lowerExpr(readOne("(do ((a int) (b int 5)) (+ a b))", "lower-test.lfn"))
 
-  test "rejects a default value on a destructured parameter (#77)":
+  test "rejects a default value on a destructured parameter":
     expectLowerError("(do (([a b] Pair (make-pair))) a)", "a destructured parameter cannot have a default value")
 
   test "rejects a malformed parameter":
     expectLowerError("(do ((x int 1 2)) x)", "parameter must be a symbol, (name type) or (name type default)")
 
-  test "allows an object destructuring pattern (#47)":
+  test "allows an object destructuring pattern":
     discard lowerExpr(readOne("(let (([:name n :age a] person)) (+ a 1))", "lower-test.lfn"))
     discard lowerExpr(readOne("(let (([:name :age] person)) (+ age 1))", "lower-test.lfn"))
 
-  test "allows a nested object pattern inside a positional pattern (#47)":
+  test "allows a nested object pattern inside a positional pattern":
     discard lowerExpr(readOne("(let (([a [:name n]] pair)) n)", "lower-test.lfn"))
 
   test "rejects a non-keyword object pattern key":
@@ -229,7 +229,7 @@ suite "lowering validation":
       check err.diagnostic.span.line == 3
       check err.diagnostic.message.contains("duplicate new field: name")
 
-  test "allows named tuple construction (#35)":
+  test "allows named tuple construction":
     discard lowerExpr(readOne("(tuple-new Point2D (x 1.0) (y 2.0))", "lower-test.lfn"))
 
   test "rejects malformed named tuple construction":
@@ -299,13 +299,13 @@ suite "lowering validation":
     expectLowerModuleError("(type Person (object (name string) (name int)))", "duplicate object field: name")
     expectLowerModuleError("(type Person (object (name string 1 2)))", "expected pragma clause between field name and type")
 
-  test "allows an object field default (#76)":
+  test "allows an object field default":
     discard lowerModule(readAll("(type Person (object (name string \"anon\") (age int 0)))", "lower-test.lfn"))
 
-  test "allows a pragma'd object field default (#76)":
+  test "allows a pragma'd object field default":
     discard lowerModule(readAll("(type Person (object (name {.used.} string \"anon\")))", "lower-test.lfn"))
 
-  test "allows a case discriminator default (#76)":
+  test "allows a case discriminator default":
     discard lowerModule(readAll(
       "(type S (object (case kind K ka) (of ka (a int)) (of kb (b int))))",
       "lower-test.lfn"))
@@ -320,7 +320,7 @@ suite "lowering validation":
     expectLowerModuleError("(type Mood (enum (1 0)))", "enum value name must be a symbol")
     expectLowerModuleError("(type Mood (enum (happy* 0)))", "enum values cannot use export markers")
     expectLowerModuleError("(type Mood (enum happy (happy 1)))", "duplicate enum value: happy")
-    # Routed through splitExportMarker (#72): an escaped name (`|...|`, #46)
+    # Routed through splitExportMarker: an escaped name (`|...|`)
     # ending in `*` gets the marker-specific diagnostic, not the "cannot use
     # export markers" one — there is no export marker to begin with here.
     expectLowerModuleError("(type Mood (enum |happy*|))", "export marker is not applied")
@@ -395,7 +395,7 @@ suite "lowering validation":
     expectLowerModuleError("(proc gre*et ((name string)) name)", "must be a plain identifier or an operator")
 
   test "allows bare operator as unexported proc name":
-    # Per #29, a bare `*` is the unexported `*` operator, not an export marker
+    # A bare `*` is the unexported `*` operator, not an export marker
     # with an empty base — an operator name is made entirely of operator
     # characters, so the two meanings are only disambiguated by whether
     # stripping the trailing `*` leaves a nonempty operator name.
@@ -407,22 +407,22 @@ suite "lowering validation":
   test "rejects bare export marker as var name":
     expectLowerModuleError("(var * 1)", "exported name must have a base name")
 
-  test "allows unexported |**| operator proc name (#46)":
+  test "allows unexported |**| operator proc name":
     discard lowerModule(readAll(
       "(type MyInt (distinct int))\n(proc |**| ((a MyInt) (b MyInt)) (: MyInt) a)", "lower-test.lfn"))
 
-  test "allows exported *** operator proc name, strips to ** (#46)":
+  test "allows exported *** operator proc name, strips to **":
     discard lowerModule(readAll(
       "(type MyInt (distinct int))\n(proc *** ((a MyInt) (b MyInt)) (: MyInt) a)", "lower-test.lfn"))
 
-  test "allows unexported |+*| operator proc name (#46)":
+  test "allows unexported |+*| operator proc name":
     # Escaping suppresses marker-stripping entirely, so `|+*|` is the
     # unexported two-char operator `+*` — a different meaning from the
-    # unescaped `+*`, which is exported `+` (see #29).
+    # unescaped `+*`, which is exported `+`.
     discard lowerModule(readAll(
       "(type MyInt (distinct int))\n(proc |+*| ((a MyInt) (b MyInt)) (: MyInt) a)", "lower-test.lfn"))
 
-  test "rejects export marker inside escaped non-operator name (#46)":
+  test "rejects export marker inside escaped non-operator name":
     expectLowerModuleError(
       "(proc |foo*| ((name string)) (: string) name)",
       "export marker is not applied inside |...|")
@@ -700,7 +700,7 @@ suite "lowering validation":
     expectLowerError("(case n (of () \"low\"))", "empty list is not an expression")
 
   # ---------------------------------------------------------------------------
-  # match (#13)
+  # match
   # ---------------------------------------------------------------------------
 
   test "allows match with literal, wildcard, and bind patterns":
@@ -733,31 +733,31 @@ suite "lowering validation":
   test "rejects malformed destructuring pattern inside match":
     expectLowerError("(match n ([1 b] b))", "destructuring pattern element must be a symbol")
 
-  test "allows object patterns in match, with match-pattern field targets (#48)":
+  test "allows object patterns in match, with match-pattern field targets":
     discard lowerExpr(readOne("(match n ([:name a] a) (_ \"other\"))", "lower-test.lfn"))
 
-  test "allows an object pattern field target that tests a quoted symbol (#48)":
+  test "allows an object pattern field target that tests a quoted symbol":
     discard lowerExpr(readOne("(match n ([:kind 'skCircle :radius r] r) (_ 0))", "lower-test.lfn"))
 
-  test "allows an object pattern with a bare-key shorthand target (#48)":
+  test "allows an object pattern with a bare-key shorthand target":
     discard lowerExpr(readOne("(match n ([:name] name) (_ \"other\"))", "lower-test.lfn"))
 
-  test "rejects a non-keyword object pattern key in match (#48)":
+  test "rejects a non-keyword object pattern key in match":
     expectLowerError("(match n ([:name a b] a))", "object pattern key must be a :field keyword")
 
-  test "rejects a duplicate object pattern field in match (#48)":
+  test "rejects a duplicate object pattern field in match":
     expectLowerError("(match n ([:name a :name b] a))", "duplicate object pattern field: name")
 
-  test "rejects & rest capture inside a match object pattern (#48)":
+  test "rejects & rest capture inside a match object pattern":
     expectLowerError("(match n ([:name & rest] rest))", "& rest capture is not supported in an object pattern")
 
-  test "allows an of pattern with no nested pattern (#48)":
+  test "allows an of pattern with no nested pattern":
     discard lowerExpr(readOne("(match n ((of Circle) 1) (_ 0))", "lower-test.lfn"))
 
-  test "allows an of pattern with a nested object pattern (#48)":
+  test "allows an of pattern with a nested object pattern":
     discard lowerExpr(readOne("(match n ((of Circle [:radius r]) r) (_ 0))", "lower-test.lfn"))
 
-  test "allows an of pattern's guard to reference a field the pattern bound (#48)":
+  test "allows an of pattern's guard to reference a field the pattern bound":
     discard lowerExpr(readOne("(match n ((of Circle [:radius r]) :when (> r 0) r) (_ 0))", "lower-test.lfn"))
 
   test "rejects an of pattern with a non-symbol type":
@@ -823,7 +823,7 @@ suite "lowering validation":
     expectLowerError("(try (riskyCall) (except (e ValueError) (set! e nil)))", "immutable binding")
 
   # ---------------------------------------------------------------------------
-  # named block / break-from (#41)
+  # named block / break-from
   # ---------------------------------------------------------------------------
 
   test "allows a named block with no break-from":
@@ -868,14 +868,14 @@ suite "lowering validation":
     expectLowerError("(block :search (break-from search 1))", "break-from target must be a :name label")
 
   # ---------------------------------------------------------------------------
-  # catch / throw (#55)
+  # catch / throw
   # ---------------------------------------------------------------------------
 
   test "allows a catch with a matching throw inside":
     discard lowerExpr(readOne("(catch :found (throw :found 1) -1)", "lower-test.lfn"))
 
   test "allows a throw with no enclosing catch":
-    # The whole point of #55 over #41's lexical break-from: a throw need not
+    # The point of a dynamic throw over a lexical break-from: a throw need not
     # be lexically inside any catch at all — matching happens at runtime.
     discard lowerExpr(readOne("(throw :found 1)", "lower-test.lfn"))
 
@@ -904,7 +904,7 @@ suite "lowering validation":
     expectLowerError("(throw found 1)", "throw target must be a :name label")
 
   # ---------------------------------------------------------------------------
-  # prog1 / prog2 (#56)
+  # prog1 / prog2
   # ---------------------------------------------------------------------------
 
   test "allows prog1 with a single expression":
@@ -1031,7 +1031,7 @@ suite "lowering validation":
     expectLowerError("(yield 1 2)", "yield expects exactly one expression")
 
   # ---------------------------------------------------------------------------
-  # while / break / continue  (#24)
+  # while / break / continue
   # ---------------------------------------------------------------------------
 
   test "allows while loop":
@@ -1064,7 +1064,7 @@ suite "lowering validation":
       "continue expects 0 or 1 arguments, got 2")
 
   # ---------------------------------------------------------------------------
-  # labelled break / continue  (#54)
+  # labelled break / continue
   # ---------------------------------------------------------------------------
 
   test "allows a labelled while loop with a labelled break":
@@ -1126,7 +1126,7 @@ suite "lowering validation":
     """, "lower-test.lfn"))
 
   # ---------------------------------------------------------------------------
-  # return  (#25)
+  # return
   # ---------------------------------------------------------------------------
 
   test "allows return with value":
@@ -1142,7 +1142,7 @@ suite "lowering validation":
     expectLowerError("(return 1 2)", "return expects 0 or 1 arguments, got 2")
 
   # ---------------------------------------------------------------------------
-  # discard  (#27)
+  # discard
   # ---------------------------------------------------------------------------
 
   test "allows discard with expression":
@@ -1155,7 +1155,7 @@ suite "lowering validation":
     expectLowerModuleError("(discard x y)", "discard expects 0 or 1 arguments, got 2")
 
   # ---------------------------------------------------------------------------
-  # method  (#30)
+  # method
   # ---------------------------------------------------------------------------
 
   test "allows method definition":
@@ -1165,7 +1165,7 @@ suite "lowering validation":
     expectLowerError("(method m () m)", "method is only allowed at statement/module scope")
 
   # ---------------------------------------------------------------------------
-  # func / converter  (#21 follow-on: same routine forms as proc/template/iterator)
+  # func / converter  (same routine forms as proc/template/iterator)
   # ---------------------------------------------------------------------------
 
   test "allows func definition":
@@ -1200,7 +1200,7 @@ suite "lowering validation":
       "converter is only allowed at statement/module scope")
 
   # ---------------------------------------------------------------------------
-  # selective imports  (#31)
+  # selective imports
   # ---------------------------------------------------------------------------
 
   test "allows from-import of named symbols":
@@ -1236,7 +1236,7 @@ suite "lowering validation":
       "from is only allowed at statement/module scope")
 
   # ---------------------------------------------------------------------------
-  # object inheritance  (#33)
+  # object inheritance
   # ---------------------------------------------------------------------------
 
   test "allows object with inheritance clause":
@@ -1252,7 +1252,7 @@ suite "lowering validation":
     expectLowerModuleError("(type Bad (object))", "object type expects")
 
   # ---------------------------------------------------------------------------
-  # case object / discriminated union (#65)
+  # case object / discriminated union
   # ---------------------------------------------------------------------------
 
   test "allows a case object with plain fields, multi-tag, empty, and else branches":
@@ -1334,7 +1334,7 @@ suite "lowering validation":
       "duplicate object field: kind")
 
   # ---------------------------------------------------------------------------
-  # implicit result variable  (#36)
+  # implicit result variable
   # ---------------------------------------------------------------------------
 
   test "allows set! result in a proc with a return type":
@@ -1353,7 +1353,7 @@ suite "lowering validation":
     expectLowerModuleError("(iterator f () (: int) (set! result 5))", "not a mutable local")
 
   # ---------------------------------------------------------------------------
-  # do / lambda return type and implicit result  (#40)
+  # do / lambda return type and implicit result
   # ---------------------------------------------------------------------------
 
   test "allows set! result in a do with a return type":
@@ -1369,7 +1369,7 @@ suite "lowering validation":
     expectLowerError("(do () (: int))", "do expects parameters and body")
 
 # ---------------------------------------------------------------------------
-# isDeclForm / declaredNames (#14 — shared by the REPL's decl/expr split)
+# isDeclForm / declaredNames (shared by the REPL's decl/expr split)
 # ---------------------------------------------------------------------------
 
 suite "isDeclForm / declaredNames":
@@ -1424,7 +1424,7 @@ suite "isDeclForm / declaredNames":
       "(static-when ((defined windows) (proc plat () (: int) 1)) " &
       "(else (proc plat () (: int) 2)))", "t.lfn")) == @["plat", "plat"]
 
-suite "static-when (#32)":
+suite "static-when":
   test "accepts a well-formed static-when with else, in expression position":
     discard lowerExpr(readOne(
       "(static-when ((defined windows) 1) (else 2))", "lower-test.lfn"))

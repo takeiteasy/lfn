@@ -23,7 +23,7 @@ type
   MacroDef* = object        ## A single macro's parameter shape and body.
     name*: string
     params*: seq[Syntax]           # required positional params — a bare
-                                    # symbol, or (#47) a destructuring
+                                    # symbol, or a destructuring
                                     # pattern (`sxVector`) matched against
                                     # the argument's syntax form
     optParams*: seq[MacroOptParam] # &optional params
@@ -36,13 +36,13 @@ type
   MacroEnv* = ref object   ## Expansion-time state: registered macros, gensym
                            ## counter, and import-cycle tracking.
     macros*: Table[string, MacroDef]
-    macroProcs*: Table[string, MacroDef]  ## `defmacro-proc` definitions (#70)
+    macroProcs*: Table[string, MacroDef]  ## `defmacro-proc` definitions
     macroProcDepth*: int    ## current `defmacro-proc` call nesting — guards
                              ## against unbounded evaluator recursion, since
                              ## `maxExpansionDepth` only counts expansions
     gensymCounter*: int
     includedFiles*: HashSet[string]  ## resolved paths of .lfn files already
-                                      ## inlined (#10) — a second `(import
+                                      ## inlined — a second `(import
                                       ## ...)` of the same file is a no-op so
                                       ## diamond imports don't duplicate decls
     includingStack*: seq[string]     ## resolved paths currently being
@@ -110,7 +110,7 @@ proc gensym*(env: MacroEnv; hint: string; span: Span): Syntax =
 
 proc newHygienicId*(env: MacroEnv): int =
   ## Allocates a fresh hygieneId for the automatic template-hygiene rename
-  ## pass (#11) — shares `gensymCounter` with explicit `gensym` calls so
+  ## pass — shares `gensymCounter` with explicit `gensym` calls so
   ## both mechanisms draw from the same id space; backend.nim's
   ## `hygienicSymbols` table treats an id as opaque regardless of which
   ## produced it.

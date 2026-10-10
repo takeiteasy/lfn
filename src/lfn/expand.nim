@@ -185,7 +185,7 @@ proc parseMacroParams(params: Syntax): tuple[
         checkDup(item.sym, item.span)
         result.names.add item
       elif item.kind == sxVector:
-        # A destructuring pattern (#47) — matched against the argument's
+        # A destructuring pattern — matched against the argument's
         # syntax form at bind time, not a runtime value, so object patterns
         # (which need a real Nim value to dot-access) are rejected here.
         var bound: seq[Syntax] = @[]
@@ -272,8 +272,8 @@ proc splitCallArgs(call: Syntax): tuple[positional: seq[Syntax], keywords: Table
 proc bindMacroParam(scope: var EvalScope; paramSx: Syntax; argForm: Syntax) =
   ## Binds one required macro parameter against the corresponding positional
   ## argument's *syntax form* — a bare symbol binds the whole form; a
-  ## destructuring pattern (#47) binds names to the form's sub-forms, the
-  ## same shape #12's `let`/`var` patterns use, but matched against syntax
+  ## destructuring pattern binds names to the form's sub-forms, the
+  ## same shape `let`/`var` patterns use, but matched against syntax
   ## rather than a runtime value (there is no "evaluate, then destructure"
   ## step for macro parameters).
   if paramSx.kind == sxSymbol:
@@ -375,11 +375,11 @@ proc bindMacroArgs(env: MacroEnv; def: MacroDef; call: Syntax): EvalScope =
     if not found:
       raiseCompilerError(call.span, def.name & ": unknown keyword argument :" & key)
 
-# ---------- automatic template hygiene (#11, #62, #84) ----------
+# ---------- automatic template hygiene ----------
 #
 # Renames literal binding-target symbols introduced by a quasiquoted
-# template — let/var (binding-list form and, #62, var/const section and
-# single-declaration forms), const, do, for, and (#84) proc/func/method/
+# template — let/var (binding-list form and var/const section and
+# single-declaration forms), const, do, for, and proc/func/method/
 # converter/iterator/template parameters — so that a macro's own local
 # bindings don't accidentally capture, or get captured by, identically-named
 # symbols the caller passes in. This runs once over the whole template
@@ -394,7 +394,7 @@ proc bindMacroArgs(env: MacroEnv; def: MacroDef; call: Syntax): EvalScope =
 # without renaming it or registering it in scope, so both the binding and
 # every literal reference to it stay capturable/capturing.
 #
-# A #12/#47 destructuring pattern target is walked and every name it binds
+# A destructuring pattern target is walked and every name it binds
 # is renamed (see `hygienicRenamePattern`) — `_`/`&`/`:field` markers are
 # preserved, only bound names change.
 #
@@ -403,7 +403,7 @@ proc bindMacroArgs(env: MacroEnv; def: MacroDef; call: Syntax): EvalScope =
 # whose target is itself an unquote (`,name`, a macro-computed name — the
 # macro author's own symbol).
 #
-# A `var`/`const` section (#62) and a single declaration have no body of
+# A `var`/`const` section and a single declaration have no body of
 # their own — their names must stay visible to *following siblings* in the
 # enclosing statement list, unlike a let/do/for binding, which is confined
 # to its own body. `hygienicRenameBody` threads a mutable scope left-to-right
@@ -431,7 +431,7 @@ proc unwrapUnhygienicTarget(target: Syntax): tuple[inner: Syntax, skip: bool] =
   (target, false)
 
 proc hygienicRenamePattern(env: MacroEnv; pattern: Syntax; childScope: var HygieneScope): Syntax =
-  ## Renames every name a destructuring pattern (#12/#47) binds, registering
+  ## Renames every name a destructuring pattern binds, registering
   ## each in `childScope` like `renameHygienicTarget` — `_`, `&`, and object-
   ## pattern `:field` keys are preserved as-is; only bound names change. A
   ## shorthand `:field` (no explicit target) is rewritten to the explicit
@@ -482,7 +482,7 @@ proc hygienicRenameTypedTarget(env: MacroEnv; target: Syntax; childScope: var Hy
     hygienicRenamePattern(env, inner, childScope)
   elif inner.kind == sxList and inner.items.len == 3 and inner.items[0].kind == sxSymbol and
       (inner.items[1].kind == sxSymbol or inner.items[1].kind == sxVector):
-    # `(name type default)` — a #77/#84 parameter default. lowerParam runs in
+    # `(name type default)` — a parameter default. lowerParam runs in
     # a loop after pushScope, so a default may reference an earlier param;
     # renamed with the accumulating `childScope` (the opposite of a let/var
     # binding value, which is parallel and uses the outer scope instead).
@@ -499,7 +499,7 @@ proc hygienicRenameTypedTarget(env: MacroEnv; target: Syntax; childScope: var Hy
     inner.copySyntax()
 
 proc hygienicRenameVarSection(env: MacroEnv; sx: Syntax; scope: var HygieneScope): Syntax =
-  ## #62: a `var`/`const` *section* — `(var ((x 1) (y 2)))`, no body — has no
+  ## A `var`/`const` *section* — `(var ((x 1) (y 2)))`, no body — has no
   ## body of its own confining its names, unlike let/do/for; its targets must
   ## stay visible to *following siblings* in the enclosing statement list, so
   ## `scope` is threaded in and mutated (see `hygienicRenameBody`, the only
@@ -534,7 +534,7 @@ proc hygienicRenameVarSection(env: MacroEnv; sx: Syntax; scope: var HygieneScope
   newList(@[sx.items[0].copySyntax(), newList(newBindings, bindingsList.span)], sx.span)
 
 proc hygienicRenameVarDecl(env: MacroEnv; sx: Syntax; scope: var HygieneScope): Syntax =
-  ## #62: a single `var`/`const` declaration — `(var name value)` /
+  ## A single `var`/`const` declaration — `(var name value)` /
   ## `(var (name type) value)` / `(const …)` — recognized by `isDefvarForm`.
   ## Mirrors lowerVarDecl/lowerConst, which lower the value before declaring
   ## the name: the value is renamed with the scope snapshot taken before
@@ -552,7 +552,7 @@ proc hygienicRenameVarDecl(env: MacroEnv; sx: Syntax; scope: var HygieneScope): 
 
 proc hygienicRenameBody(env: MacroEnv; items: openArray[Syntax]; scope: var HygieneScope): seq[Syntax] =
   ## Walks a list of siblings — a block/let/do/for/proc body, or any other
-  ## list — threading `scope` left-to-right so a #62 var/const section or
+  ## list — threading `scope` left-to-right so a var/const section or
   ## single declaration's names are visible to the siblings that follow it,
   ## the same way Nim's own statement-list scoping works. Any other item is
   ## walked with the (mutated-so-far) `scope`, unchanged, via `hygienicRename`.
@@ -624,7 +624,7 @@ proc hygienicRenameDo(env: MacroEnv; sx: Syntax; scope: HygieneScope): Syntax =
   for param in params.items:
     newParams.add hygienicRenameTypedTarget(env, param, childScope)
   var items = @[sx.items[0].copySyntax(), newList(newParams, params.span)]
-  # An optional `(: return-type)` clause (see #40) rides through the same
+  # An optional `(: return-type)` clause rides through the same
   # threaded body walk as the rest of the body — its only content is a type
   # symbol, which is never a hygiene-rename target, exactly like a proc's
   # return type today.
@@ -632,7 +632,7 @@ proc hygienicRenameDo(env: MacroEnv; sx: Syntax; scope: HygieneScope): Syntax =
   newList(items, sx.span)
 
 proc hygienicRenameFor(env: MacroEnv; sx: Syntax; scope: HygieneScope): Syntax =
-  ## `(for [:name] CLAUSE body…)` — an optional leading `:name` label (#54)
+  ## `(for [:name] CLAUSE body…)` — an optional leading `:name` label
   ## is never a hygiene-rename target (same reasoning as the `block` skip in
   ## `evalMacroExpr` below and `labelIdent`'s note in backend.nim: it is not
   ## a binding, and renaming it would desync it from the lowering-side key,
@@ -676,7 +676,7 @@ proc hygienicRenameFor(env: MacroEnv; sx: Syntax; scope: HygieneScope): Syntax =
   newList(items, sx.span)
 
 proc hygienicRenameProc(env: MacroEnv; sx: Syntax; scope: HygieneScope): Syntax =
-  ## #84: proc/func/method/converter/iterator/template routine forms — only
+  ## Proc/func/method/converter/iterator/template routine forms — only
   ## the parameter list is a hygiene-rename target, mirroring `do`'s params.
   ## The routine name (slot 1) is never renamed: `declIdent` hard-rejects a
   ## hygienic exported name, and preamble macros like `defproc`/`deffunc`
@@ -701,7 +701,7 @@ proc hygienicRenameProc(env: MacroEnv; sx: Syntax; scope: HygieneScope): Syntax 
   # Everything after the params — an optional `(: return-type)` clause and
   # the body — rides through the same threaded body walk as `do` uses,
   # for the same reason (the return type is never a rename target, and a
-  # #62 var/const section in the body must see the renamed params).
+  # a var/const section in the body must see the renamed params).
   items.add hygienicRenameBody(env, sx.items.toOpenArray(paramsIdx + 1, sx.items.high), childScope)
   newList(items, sx.span)
 
@@ -1165,7 +1165,7 @@ proc resolveLfnImportPath(currentDir, raw: string): string =
 
 proc expandModuleFile(path: string; env: MacroEnv; span: Span): seq[Syntax] =
   ## Inline-includes an `.lfn` file's expanded forms in place of the
-  ## `(import path.lfn)` form that referenced it (#10). Files already fully
+  ## `(import path.lfn)` form that referenced it. Files already fully
   ## included are skipped (diamond imports don't duplicate declarations);
   ## a file still being included when it's requested again — including the
   ## entry file itself, which `expandModule*` also pushes onto

@@ -51,7 +51,7 @@ suite "lfn backend":
   test "typed let expression":
     check lfnExpr"(let (((x int) 1)) (+ x 2))" == 3
 
-  test "list/tuple destructuring binding (#12)":
+  test "list/tuple destructuring binding":
     check lfnExpr"(let (([a b] (@ [1 2]))) (+ a b))" == 3
     check lfnExpr"(let (([a b] [1 2])) (+ a b))" == 3
 
@@ -68,51 +68,51 @@ suite "lfn backend":
   test "mutable destructuring binding":
     check lfnExpr"(var (([a b] [1 2])) (set! a (+ a 10)) (+ a b))" == 13
 
-  test "object destructuring binding (#47)":
+  test "object destructuring binding":
     check lfnExpr"""(let ((p (new ImportedPerson (name "Ada") (age 36))))
       (let (([:name n :age a] p)) (& n ($ a))))""" == "Ada36"
 
-  test "object destructuring shorthand (#47)":
+  test "object destructuring shorthand":
     check lfnExpr"""(let ((p (new ImportedPerson (name "Ada") (age 36))))
       (let (([:name :age] p)) (& name ($ age))))""" == "Ada36"
 
-  test "nested object pattern inside a positional pattern (#47)":
+  test "nested object pattern inside a positional pattern":
     check lfnExpr"""(let ((p (new ImportedPerson (name "Ada") (age 36))))
       (let (([[:age a]] [p])) a))""" == 36
 
-  test "destructuring in a var section (#47)":
+  test "destructuring in a var section":
     check lfnExpr"""(block
       (var (([a b] [1 2])))
       (set! a (+ a 10))
       (+ a b))""" == 13
 
-  test "destructuring in a const section (#47)":
+  test "destructuring in a const section":
     check lfnExpr"(block (const (([a b] [1 2]))) (+ a b))" == 3
 
-  test "typed destructuring proc parameter (#47)":
+  test "typed destructuring proc parameter":
     check lfnExpr"""(block
       (type IntPair (tuple (x int) (y int)))
       (proc addPair (([x y] IntPair)) (: int) (+ x y))
       (addPair (tuple-new IntPair (x 5) (y 1))))""" == 6
 
-  test "destructuring proc parameter with an object pattern (#47)":
+  test "destructuring proc parameter with an object pattern":
     check lfnExpr"""(block
       (proc personAge (([:age a] ImportedPerson)) (: int) a)
       (personAge (new ImportedPerson (name "Ada") (age 36))))""" == 36
 
-  test "typed destructuring do parameter (#47)":
+  test "typed destructuring do parameter":
     check lfnExpr"""(block
       (type IntPair (tuple (x int) (y int)))
       (var f (do (([a b] IntPair)) (: int) (+ a b)))
       (f (tuple-new IntPair (x 36) (y 4))))""" == 40
 
-  test "typed destructuring template parameter (#47)":
+  test "typed destructuring template parameter":
     check lfnExpr"""(block
       (type IntPair (tuple (x int) (y int)))
       (template addPair (([x y] IntPair)) (: int) (+ x y))
       (addPair (tuple-new IntPair (x 5) (y 2))))""" == 7
 
-  test "destructuring iterator parameter preserves break/yield (#47)":
+  test "destructuring iterator parameter preserves break/yield":
     check lfnExpr"""(block
       (type IntPair (tuple (x int) (y int)))
       (iterator upTo (([lo hi] IntPair)) (: int)
@@ -135,15 +135,15 @@ suite "lfn backend":
     let inc = lfnExpr"(do ((x int)) (+ x 1))"
     check inc(2) == 3
 
-  test "do expression with explicit return type (#40)":
+  test "do expression with explicit return type":
     let doubler = lfnExpr"(do ((x int)) (: int) (* x 2))"
     check doubler(21) == 42
 
-  test "do expression with implicit result (#40)":
+  test "do expression with implicit result":
     let five = lfnExpr"(do () (: int) (set! result 5))"
     check five() == 5
 
-  test "do expression accumulating into result then returning explicitly (#40)":
+  test "do expression accumulating into result then returning explicitly":
     let sumTo = lfnExpr"""(do ((n int)) (: int)
       (set! result 0)
       (set! result (+ result n))
@@ -274,38 +274,38 @@ suite "lfn backend — for / case / raise / try":
     expect(ValueError):
       discard lfnExpr"(match 9 (0 0) (1 1))"
 
-  test "match — object pattern tests and binds fields (#48)":
+  test "match — object pattern tests and binds fields":
     check lfnExpr"""(match (new ImportedPerson (name "Ada") (age 36))
       ([:name n :age a] (& n ($ a)))
       (_ "?"))""" == "Ada36"
 
-  test "match — object pattern shorthand target (#48)":
+  test "match — object pattern shorthand target":
     check lfnExpr"""(match (new ImportedPerson (name "Ada") (age 36))
       ([:name] name)
       (_ "?"))""" == "Ada"
 
-  test "match — object pattern field target is itself a match pattern (#48)":
+  test "match — object pattern field target is itself a match pattern":
     check lfnExpr"""(match (new ImportedPerson (name "Ada") (age 36))
       ([:name "Bob" :age a] "bob")
       ([:name n :age a] n)
       (_ "?"))""" == "Ada"
 
-  test "match — of pattern tests runtime type via inheritance (#48)":
+  test "match — of pattern tests runtime type via inheritance":
     check lfnExpr"""(match (asMatchShape (newMatchCircle 2.0)) ((of MatchCircle) "circle") ((of MatchRect) "rect") (_ "?"))""" == "circle"
     check lfnExpr"""(match (asMatchShape (newMatchRect 3.0 4.0)) ((of MatchCircle) "circle") ((of MatchRect) "rect") (_ "?"))""" == "rect"
 
-  test "match — of pattern with a nested object pattern binds downcast fields (#48)":
+  test "match — of pattern with a nested object pattern binds downcast fields":
     check lfnExpr"(match (asMatchShape (newMatchCircle 2.0)) ((of MatchCircle [:matchRadius r]) r) (_ 0.0))" == 2.0
     check lfnExpr"(match (asMatchShape (newMatchRect 3.0 4.0)) ((of MatchRect [:matchWidth w :matchHeight h]) (* w h)) (_ 0.0))" == 12.0
 
-  test "match — of pattern guard references a field the pattern bound under a downcast (#48)":
+  test "match — of pattern guard references a field the pattern bound under a downcast":
     check lfnExpr"""(match (asMatchShape (newMatchCircle 5.0)) ((of MatchCircle [:matchRadius r]) :when (> r 1.0) "big") (_ "small"))""" == "big"
     check lfnExpr"""(match (asMatchShape (newMatchCircle 0.5)) ((of MatchCircle [:matchRadius r]) :when (> r 1.0) "big") (_ "small"))""" == "small"
 
   test "match — of pattern falls through to _ when the type doesn't match":
     check lfnExpr"(match (asMatchShape (newMatchRect 3.0 4.0)) ((of MatchCircle [:matchRadius r]) r) (_ -1.0))" == -1.0
 
-  test "match — case-object discriminant matched via an object pattern's 'sym field target (#48)":
+  test "match — case-object discriminant matched via an object pattern's 'sym field target":
     check lfnExpr"(match (newVariantCircle 2.0) ([:vKind 'mvkCircle :vRadius r] r) (_ 0.0))" == 2.0
     check lfnExpr"(match (newVariantRect 3.0 4.0) ([:vKind 'mvkCircle :vRadius r] r) ([:vKind 'mvkRect :vWidth w :vHeight h] (* w h)) (_ 0.0))" == 12.0
 
@@ -324,7 +324,7 @@ lfnModule """
   (let ((tmp (gensym "tmp")))
     `(let ((,tmp 1) (tmp__gensym1 2))
        (+ ,tmp tmp__gensym1))))
-; --- Automatic template hygiene (#11) ---
+; --- Automatic template hygiene ---
 ; The macro's own literal `tmp` binding no longer captures — or is captured
 ; by — a caller-supplied `,a` that happens to also be named `tmp`.
 (defmacro badplus (a)
@@ -411,7 +411,7 @@ lfnModule """
   (object
     (value int)
     (tag {.used.} string)))
-; Object field defaults (#76) — a literal default, a non-literal
+; Object field defaults — a literal default, a non-literal
 ; (proc-call) default, a pragma'd default, and a defaulted case
 ; discriminator.
 (proc defaultLabel () (: string) "auto")
@@ -428,7 +428,7 @@ lfnModule """
     (of sad (reason string))
     (of happy (joy int))))
 (var discDefault (default DiscDefault))
-; Parameter defaults (#77) — a literal default, a non-literal default, and
+; Parameter defaults — a literal default, a non-literal default, and
 ; an earlier parameter used in a later parameter's default expression.
 (proc greetDefault ((name string "world")) (: string)
   (& "hi " name))
@@ -437,7 +437,7 @@ lfnModule """
 (proc addWithDefault ((a int) (b int a)) (: int)
   (+ a b))
 (var addWithDefaultResult (addWithDefault 5))
-; A `do` parameter default not referencing an earlier parameter (#86 only
+; A `do` parameter default not referencing an earlier parameter (only
 ; rejects the self-referential case; ordinary defaults still work, and this
 ; closes the previously-untested case of calling a `do` with such an
 ; argument omitted).
@@ -457,7 +457,7 @@ lfnModule """
 ; with a valued binding and a pragma-annotated value-less binding.
 (var (((sectionBlank int)) ((sectionValued int) 5)))
 (var (((sectionPragmaBlank int) {.volatile.})))
-; Pragma on a valued binding within a var section (#39 follow-up coverage).
+; Pragma on a valued binding within a var section.
 (var (((sectionPragmaValued int) {.volatile.} 9) (sectionPlain 3)))
 ; Value pragma: {.deprecated: "msg".} is usable without external linkage.
 (proc oldHelper {.deprecated: "use newHelper instead".} () (: int)
@@ -500,7 +500,7 @@ lfnModule """
 (type BoxPure [T] {.pure.}
   (object
     (val T)))
-; Generic template — inference-based call (#21).
+; Generic template — inference-based call.
 (template genericIdent [T] ((x T)) (: T)
   x)
 ; Exported generic template — callable under base name.
@@ -512,7 +512,7 @@ lfnModule """
 (var genericTemplateResult (genericIdent 77))
 (var genericTemplateResult2 (genericIdent2 88))
 (var genericUnboxResult (genericUnbox intBox))
-; Generic iterator — single type param (#21).
+; Generic iterator — single type param.
 (iterator genericTwice [T] ((x T)) (: T)
   (yield x)
   (yield x))
@@ -532,7 +532,7 @@ lfnModule """
       (for (x (genericFirstTwice 3 "ignored"))
         (set! acc (+ acc x)))
       acc)))
-; --- func / converter tests (#21 follow-on) ---
+; --- func / converter tests ---
 (func doublePure ((x int)) (: int)
   (* x 2))
 (func genericSquare* [T] ((x T)) (: T)
@@ -543,12 +543,12 @@ lfnModule """
 (var genericSquareResult (genericSquare 6))
 (var converterResult (+ (toFloatConv 3) 0.5))
 ; The converter also applies implicitly at a call site expecting `float` —
-; no explicit call needed (#45).
+; no explicit call needed.
 (proc takesFloatArg ((f float)) (: float) f)
 (var implicitConverterResult (takesFloatArg 3))
-; Mixed int/float arithmetic relies on the same untyped-literal fix (#45).
+; Mixed int/float arithmetic relies on the same untyped-literal fix.
 (var mixedArithResult (+ 3 0.5))
-; Sequence literals infer plain `int`, not `int64` (#45).
+; Sequence literals infer plain `int`, not `int64`.
 (var seqLiteral (@ [1 2 3]))
 ; --- For loop tests ---
 ; Sum elements of an array literal with a for loop.
@@ -623,7 +623,7 @@ lfnModule """
   (try
     (raise (newException CatchableError "any"))
     (except "handled")))
-; --- regression: raise/loop/nil-branch in value position (#73) ---
+; --- regression: raise/loop/nil-branch in value position ---
 ; A `for`/`while` loop is a value-position (auto-return) tail expression
 ; here, with no `(: T)` annotation — this used to crash the Nim compiler
 ; with `getTypeDescAux(tyAnything)`.
@@ -656,7 +656,7 @@ lfnModule """
       (ifRaiseOrNil c)
       "not reached")
     (except ValueError "caught")))
-; --- defer tests (#26) ---
+; --- defer tests ---
 ; defer: runs at scope exit on the success path — the proc's own scope, not
 ; before the caller observes the mutation.
 (var deferRan false)
@@ -705,7 +705,7 @@ lfnModule """
       (for (x (upTo 5))
         (set! acc (+ acc x)))
       acc)))
-; --- Operator proc tests (#29) ---
+; --- Operator proc tests ---
 (type OpInt (distinct int))
 ; Unexported operator proc, called infix from Nim.
 (proc |+| ((a OpInt) (b OpInt)) (: OpInt)
@@ -717,18 +717,18 @@ lfnModule """
 (proc ** ((a OpInt) (b OpInt)) (: OpInt)
   (OpInt (* (int a) (int b))))
 ; Escaped multi-char operator — `|**|` is the unexported `**` operator,
-; distinct from unescaped `**` above (#46 follow-up to #29).
+; distinct from unescaped `**` above.
 (proc |**| ((a OpInt) (b OpInt)) (: OpInt)
   (OpInt (* (* (int a) (int b)) 2)))
 (var opSum (int (+ (OpInt 3) (OpInt 4))))
 (var opProduct (int (* (OpInt 3) (OpInt 4))))
 (var opDoubleProduct (int (|**| (OpInt 3) (OpInt 4))))
-; --- Selective imports (#31) ---
+; --- Selective imports ---
 (from std/math import sqrt)
 (from std/os import (except getEnv))
 (var fromImportResult (sqrt 16.0))
 (var fromImportExceptResult (. (getCurrentDir) len))
-; --- set! places (#75) ---
+; --- set! places ---
 (type PlaceDog (ref (object (name string))))
 (proc placeDogName ((self PlaceDog)) (: string) (. self name))
 (proc |placeDogName=| ((self PlaceDog) (v string)) (set! (. self name) v))
@@ -755,9 +755,9 @@ lfnModule """
     (var ((ys [1 2 3 4]))
       (set! (slice ys 1 2) [8 9])
       ys)))
-; --- hygienic symbol in parameter position (#81) ---
+; --- hygienic symbol in parameter position ---
 ; Reproduces the ticket's own repro: a `do` form's params are auto-renamed
-; by the #11 hygiene pass, and used to crash the backend (a hygienic symbol
+; by the hygiene pass, and used to crash the backend (a hygienic symbol
 ; was always emitted as a Nim `nskLet`, illegal in param position).
 (defmacro double-each (xs) `(map ,xs (do ((x int)) (* x 2))))
 (var doEachResult (double-each [1 2 3]))
@@ -768,7 +768,7 @@ lfnModule """
     `(do ((,p int)) (: int) (+ ,p ,n))))
 (var adder10 (make-adder 10))
 (var gensymParamResult (adder10 5))
-; --- var/const section and single-declaration hygiene (#62) ---
+; --- var/const section and single-declaration hygiene ---
 ; The macro's own section/declaration bindings don't capture — or get
 ; captured by — an identically-named caller symbol, and stay visible to a
 ; following sibling statement within the same template (sections have no
@@ -792,14 +792,14 @@ lfnModule """
      (const ((k 40)))
      (+ k 2)))
 (var constSectionHygieneResult (const-block))
-; A destructuring pattern target in a var section is renamed too (#47's
-; pattern-rename machinery, reused for the section dispatch #62 adds).
+; A destructuring pattern target in a var section is renamed too (reusing
+; the pattern-rename machinery for the section dispatch).
 (defmacro pair-section (p)
   `(block
      (var (([a b] ,p)))
      (+ a b)))
 (var patternSectionResult (pair-section [3 4]))
-; --- routine parameter hygiene (#84) ---
+; --- routine parameter hygiene ---
 ; A macro's own literal proc/template param name doesn't capture — or get
 ; captured by — an identically-named caller symbol.
 (var selfOuter 100)
@@ -811,7 +811,7 @@ lfnModule """
   `(template dbl84 ((x int)) (: int) (* x 2)))
 (mk-dbl-tmpl)
 (var templateParamHygieneResult (dbl84 5))
-; A param default may reference an earlier param (#77) — its default value
+; A param default may reference an earlier param — its default value
 ; is renamed with the accumulating scope, so it resolves to that earlier
 ; renamed param, not a plain unrenamed name.
 (defmacro mk-adder-default ()
@@ -827,10 +827,10 @@ lfnModule """
          (f (do ((self int)) (: int) (+ self 1))))
      (f ,bodyExpr)))
 (var collisionHygieneResult (with-self-collision 41))
-; --- hygienic symbol in for-loop and except-binding position (#82) ---
+; --- hygienic symbol in for-loop and except-binding position ---
 ; A macro-generated single-var `for` binding used to crash the backend (a
 ; hygienic symbol was always emitted as a Nim `nskLet`, illegal in `forVar`
-; position — same bug class as #81's param case).
+; position — same bug class as the param case).
 (defmacro sum-it (xs)
   `(block
      (var ((total 0)))
@@ -849,7 +849,7 @@ lfnModule """
 (var forMultiHygieneResult (sum-pairs [10 20 30]))
 ; A macro using an explicit `(gensym ...)` as an `except ... as` binding
 ; already works today under `nskLet` (Nim has no dedicated except-binding
-; kind) — regression test pinning that as correct, per the #82 audit.
+; kind) — regression test pinning that as correct, as correct.
 (defmacro guard-it (bodyExpr)
   (let ((e (gensym "e")))
     `(try
@@ -870,34 +870,34 @@ suite "lfn module backend":
     check shout("nim") == "NIM"
     check shoutedByMethod == "METHOD"
 
-  test "from-import brings only the named symbol into scope (#31)":
+  test "from-import brings only the named symbol into scope":
     check fromImportResult == 4.0
 
-  test "from-import-except imports everything but the excepted symbol (#31)":
+  test "from-import-except imports everything but the excepted symbol":
     check fromImportExceptResult > 0
 
-  test "set! assigns through a dot-field place, even on a let-bound ref (#75)":
+  test "set! assigns through a dot-field place, even on a let-bound ref":
     check dotSetResult == "Fido"
 
-  test "set! through an accessor-call place dispatches to the derived setter (#75)":
+  test "set! through an accessor-call place dispatches to the derived setter":
     check accessorSetResult == "Buddy"
 
-  test "set! assigns through an at-index place (#75)":
+  test "set! assigns through an at-index place":
     check atSetResult == @[99, 2, 3]
 
-  test "set! assigns through a slice place (#75)":
+  test "set! assigns through a slice place":
     check sliceSetResult == @[1, 8, 9, 4]
 
-  test "a hygienically-renamed do param no longer crashes the backend (#81)":
+  test "a hygienically-renamed do param no longer crashes the backend":
     check doEachResult == @[2, 4, 6]
 
-  test "an explicit gensym used as a proc param no longer crashes the backend (#81)":
+  test "an explicit gensym used as a proc param no longer crashes the backend":
     check gensymParamResult == 15
 
   test "gensym bindings do not collide with matching source names":
     check hygienicResult == 3
 
-  test "automatic template hygiene — macro-local binding doesn't capture caller argument (#11)":
+  test "automatic template hygiene — macro-local binding doesn't capture caller argument":
     # (badplus tmp) called with the caller's own `tmp` (== 100): the macro's
     # literal `(let ((tmp 1)) (+ tmp ,a))` must bind its own hygienic `tmp`
     # (== 1) without shadowing the substituted `,a` reference to the
@@ -910,40 +910,40 @@ suite "lfn module backend":
   test "unhygienic escape hatch — anaphoric macro binds it for the caller's body":
     check withItResult == 42
 
-  test "a var section's own binding doesn't capture, or get captured by, a caller symbol (#62)":
+  test "a var section's own binding doesn't capture, or get captured by, a caller symbol":
     check tmpSection == 999
     check sectionHygieneResult == 42
 
-  test "a single var declaration's own binding doesn't capture, or get captured by, a caller symbol (#62)":
+  test "a single var declaration's own binding doesn't capture, or get captured by, a caller symbol":
     check tmpSingleDecl == 999
     check singleDeclHygieneResult == 42
 
-  test "a const section's own binding is hygienically renamed (#62)":
+  test "a const section's own binding is hygienically renamed":
     check constSectionHygieneResult == 42
 
-  test "a destructuring pattern target in a var section is hygienically renamed (#47/#62)":
+  test "a destructuring pattern target in a var section is hygienically renamed":
     check patternSectionResult == 7
 
-  test "a proc's own literal param name doesn't capture, or get captured by, a caller symbol (#84)":
+  test "a proc's own literal param name doesn't capture, or get captured by, a caller symbol":
     check selfOuter == 100
     check procParamHygieneResult == 101
 
-  test "a template's own literal param name is hygienically renamed like a proc's (#84)":
+  test "a template's own literal param name is hygienically renamed like a proc's":
     check templateParamHygieneResult == 10
 
-  test "a proc param default is renamed with the accumulating scope, seeing an earlier renamed param (#84)":
+  test "a proc param default is renamed with the accumulating scope, seeing an earlier renamed param":
     check procDefaultHygieneResult == 20
 
-  test "a proc's own param name doesn't capture a caller symbol substituted into its body (#84)":
+  test "a proc's own param name doesn't capture a caller symbol substituted into its body":
     check collisionHygieneResult == 42
 
-  test "a hygienically-renamed single-var for binding no longer crashes the backend (#82)":
+  test "a hygienically-renamed single-var for binding no longer crashes the backend":
     check forSingleHygieneResult == 6
 
-  test "a hygienically-renamed multi-var for binding no longer crashes the backend (#82)":
+  test "a hygienically-renamed multi-var for binding no longer crashes the backend":
     check forMultiHygieneResult == 63
 
-  test "an explicit gensym used as an except...as binding already works under nskLet (#82)":
+  test "an explicit gensym used as an except...as binding already works under nskLet":
     check exceptGensymHygieneResult == "boom"
 
   test "type alias definition":
@@ -1014,29 +1014,29 @@ suite "lfn module backend":
     let t = Tagged(value: 3, tag: "hi")
     check t.value == 3
 
-  test "object field defaults apply when omitted, including a non-literal default (#76)":
+  test "object field defaults apply when omitted, including a non-literal default":
     check defaultsOmitted.host == "localhost"
     check defaultsOmitted.count == 3
     check defaultsOmitted.label == "auto"
 
-  test "an explicit field value still wins over its default (#76)":
+  test "an explicit field value still wins over its default":
     check defaultsOverridden.host == "example.com"
     check defaultsOverridden.count == 3
 
-  test "a defaulted case discriminator picks its default branch (#76)":
+  test "a defaulted case discriminator picks its default branch":
     check discDefault.kind == sad
     check discDefault.reason == ""
 
-  test "a parameter default applies when the argument is omitted, including a non-literal default (#77)":
+  test "a parameter default applies when the argument is omitted, including a non-literal default":
     check greetDefaultOmitted == "hi world"
 
-  test "an explicit argument still wins over its parameter default (#77)":
+  test "an explicit argument still wins over its parameter default":
     check greetDefaultOverridden == "hi Ada"
 
-  test "an earlier parameter is visible in a later parameter's default (#77)":
+  test "an earlier parameter is visible in a later parameter's default":
     check addWithDefaultResult == 10
 
-  test "a do parameter default not referencing an earlier parameter applies when omitted (#86)":
+  test "a do parameter default not referencing an earlier parameter applies when omitted":
     check doDefaultResult == 15
 
   test "pragma on var declaration compiles":
@@ -1163,13 +1163,13 @@ suite "lfn module backend — for / case / raise / try":
   test "try — bare catch-all catches any exception":
     check tryBare() == "handled"
 
-  test "raise inside a for loop tail (no return annotation) no longer ICEs (#73)":
+  test "raise inside a for loop tail (no return annotation) no longer ICEs":
     check raiseInForLoopSafe(@[1, 2, 3]) == "caught"
 
-  test "raise inside a while loop tail no longer ICEs (#73)":
+  test "raise inside a while loop tail no longer ICEs":
     check raiseInWhileLoopSafe() == "caught"
 
-  test "raise opposite a literal nil if-branch no longer ICEs (#73)":
+  test "raise opposite a literal nil if-branch no longer ICEs":
     check ifRaiseOrNilSafe(true) == "caught"
 
   test "defer — runs at scope exit on success":
@@ -1200,7 +1200,7 @@ suite "lfn module backend — template / iterator":
       s += x
     check s == 6   # 0 + 1 + 2 + 3 = 6
 
-suite "lfn module backend — operator procs (#29)":
+suite "lfn module backend — operator procs":
   test "unexported operator proc — dispatches via LFN prefix call":
     check opSum == 7
 
@@ -1210,11 +1210,11 @@ suite "lfn module backend — operator procs (#29)":
   test "exported operator proc callable infix from plain Nim":
     check int(OpInt(9) - OpInt(4)) == 5
 
-  test "unexported |**| operator proc is a distinct name from exported ** (#46)":
+  test "unexported |**| operator proc is a distinct name from exported **":
     check opDoubleProduct == 24
     check opProduct == 12
 
-suite "lfn module backend — func / converter (#21 follow-on)":
+suite "lfn module backend — func / converter":
   test "func compiles and is callable":
     check doublePure(21) == 42
     check funcResult == 42
@@ -1226,23 +1226,23 @@ suite "lfn module backend — func / converter (#21 follow-on)":
   test "converter is callable via an explicit call":
     check converterResult == 3.5
 
-  test "converter applies implicitly at a call site (#45)":
+  test "converter applies implicitly at a call site":
     check implicitConverterResult == 3.0
 
-  test "mixed int/float arithmetic on untyped literals (#45)":
+  test "mixed int/float arithmetic on untyped literals":
     check mixedArithResult == 3.5
 
-  test "sequence literals infer plain int, not int64 (#45)":
+  test "sequence literals infer plain int, not int64":
     check seqLiteral is seq[int]
     check seqLiteral == @[1, 2, 3]
 
 # ---------------------------------------------------------------------------
-# Behavioral tests for while/break/continue (#24), return (#25),
-# discard (#27), distinct/tuple/ref (#28), and method (#30 foundation).
+# Behavioral tests for while/break/continue, return,
+# discard, distinct/tuple/ref, and method.
 # ---------------------------------------------------------------------------
 
 lfnModule """
-; --- while loop sums 0+1+2+3+4 = 10 (#24) ---
+; --- while loop sums 0+1+2+3+4 = 10 ---
 (var whileSum
   (block
     (var ((i 0) (acc 0))
@@ -1251,7 +1251,7 @@ lfnModule """
         (set! i (+ i 1)))
       acc)))
 
-; --- break exits early when i reaches 3 (#24) ---
+; --- break exits early when i reaches 3 ---
 (var breakAt
   (block
     (var ((i 0))
@@ -1260,7 +1260,7 @@ lfnModule """
         (set! i (+ i 1)))
       i)))
 
-; --- continue skips even increments; sums odd i: 1+3+5 = 9 (#24) ---
+; --- continue skips even increments; sums odd i: 1+3+5 = 9 ---
 (var continueSkips
   (block
     (var ((i 0) (acc 0))
@@ -1271,32 +1271,32 @@ lfnModule """
             (set! acc (+ acc i))))
       acc)))
 
-; --- return exits proc early (#25) ---
+; --- return exits proc early ---
 (proc clamp ((n int) (lo int) (hi int)) (: int)
   (if (< n lo) (return lo) nil)
   (if (> n hi) (return hi) nil)
   n)
 
-; --- discard suppresses unused-result warning (#27) ---
+; --- discard suppresses unused-result warning ---
 (proc sideEffect () (: int) 42)
 (var discardRan
   (block
     (discard (sideEffect))
     true))
 
-; --- distinct type wraps a base type (#28) ---
+; --- distinct type wraps a base type ---
 (type Metres (distinct float))
 (proc toMetres ((x float)) (: Metres) (Metres x))
 (var metreDist (toMetres 5.0))
 
-; --- tuple structural type (#28) ---
+; --- tuple structural type ---
 (type Point2D (tuple (x float) (y float)))
 (proc getPtX ((pt Point2D)) (: float) (. pt x))
 (proc getPtY ((pt Point2D)) (: float) (. pt y))
-; Named tuple construction (#35) — no Nim-side syntax required.
+; Named tuple construction — no Nim-side syntax required.
 (var namedPoint (tuple-new Point2D (x 3.0) (y 4.0)))
 
-; --- ref object heap allocation (#28) ---
+; --- ref object heap allocation ---
 (type TreeNode (ref (object (val int))))
 (proc mkNode ((v int)) (: TreeNode)
   (new TreeNode (val v)))
@@ -1304,7 +1304,7 @@ lfnModule """
 (var nodeVal (. aNode val))
 """, "new-forms-test.lfn"
 
-suite "lfn backend — while / break / continue / return / discard (#24-#27)":
+suite "lfn backend — while / break / continue / return / discard":
   test "while loop accumulates sum":
     check whileSum == 10   # 0+1+2+3+4 = 10
 
@@ -1317,7 +1317,7 @@ suite "lfn backend — while / break / continue / return / discard (#24-#27)":
   test "continue skips even iterations":
     check continueSkips == 9  # 1+3+5 = 9
 
-  test "bare break inside an expression-position block still exits the loop (#60)":
+  test "bare break inside an expression-position block still exits the loop":
     # An anonymous `(block ...)` used in expression position (e.g. as an
     # `if` branch assigned via `set!`) emits a real Nim `block:` around its
     # non-tail statements. A bare `break` there must still exit the
@@ -1344,7 +1344,7 @@ suite "lfn backend — while / break / continue / return / discard (#24-#27)":
   test "discard suppresses unused-result warning":
     check discardRan == true
 
-suite "lfn backend — distinct / tuple / ref types (#28)":
+suite "lfn backend — distinct / tuple / ref types":
   test "distinct type wraps base":
     check float(metreDist) == 5.0
 
@@ -1353,7 +1353,7 @@ suite "lfn backend — distinct / tuple / ref types (#28)":
     check getPtX(pt) == 3.0
     check getPtY(pt) == 4.0
 
-  test "tuple-new constructs a named tuple by field (#35)":
+  test "tuple-new constructs a named tuple by field":
     check namedPoint == (x: 3.0, y: 4.0)
     check getPtX(namedPoint) == 3.0
     check getPtY(namedPoint) == 4.0
@@ -1362,15 +1362,15 @@ suite "lfn backend — distinct / tuple / ref types (#28)":
     check nodeVal == 7
 
 # ---------------------------------------------------------------------------
-# method + object inheritance (#30, #33)
+# method + object inheritance
 # ---------------------------------------------------------------------------
 
 lfnModule """
-; Define a base ref type using object inheritance (#33).
+; Define a base ref type using object inheritance.
 (type Shape (ref (object (of RootObj) (color string))))
 (type Circle (ref (object (of Shape) (radius float))))
 
-; method dispatches dynamically via vtable (#30).
+; method dispatches dynamically via vtable.
 (method area ((s Shape)) (: float) 0.0)
 (method area ((c Circle)) (: float)
   (* 3.14159 (* (. c radius) (. c radius))))
@@ -1381,14 +1381,14 @@ lfnModule """
 (var circ (mkCircle 2.0 "red"))
 (var circColor (. circ color))
 
-; method parameter default (#77).
+; method parameter default.
 (method scaledArea {.base.} ((s Shape) (factor float 1.0)) (: float)
   (* (area s) factor))
 (var circScaledAreaOmitted (scaledArea circ))
 (var circScaledAreaOverridden (scaledArea circ 2.0))
 """, "method-test.lfn"
 
-suite "lfn backend — method / object inheritance (#30, #33)":
+suite "lfn backend — method / object inheritance":
   test "object inheritance compiles and base field is accessible":
     check circColor == "red"
 
@@ -1399,12 +1399,12 @@ suite "lfn backend — method / object inheritance (#30, #33)":
   test "method dispatches on concrete type":
     check circ.area() > 12.0 and circ.area() < 13.0
 
-  test "a method parameter default applies when omitted, and an explicit argument still overrides it (#77)":
+  test "a method parameter default applies when omitted, and an explicit argument still overrides it":
     check circScaledAreaOmitted == circ.area()
     check circScaledAreaOverridden == circ.area() * 2.0
 
 # ---------------------------------------------------------------------------
-# case object / discriminated union (#65)
+# case object / discriminated union
 # ---------------------------------------------------------------------------
 
 lfnModule """
@@ -1435,7 +1435,7 @@ lfnModule """
 (var variantActualSquare (new VariantShape (id 4) (kind skSquare) (width 2.0) (height 2.0)))
 (var variantPoint (new VariantShape (id 3) (kind skPoint)))
 
-; An `else` branch, and composition with `(ref (object …))` (#33).
+; An `else` branch, and composition with `(ref (object …))`.
 (type NodeKind (enum nkLeft nkRight))
 (type Node
   (ref
@@ -1448,7 +1448,7 @@ lfnModule """
 (var rightNode (new Node (tag nkRight) (rightVal "hi")))
 """, "case-object-test.lfn"
 
-suite "lfn backend — case object / discriminated union (#65)":
+suite "lfn backend — case object / discriminated union":
   test "declares, constructs via new, and dispatches on each branch":
     check area(variantCircle) > 12.0 and area(variantCircle) < 13.0   # π×2² ≈ 12.566
     check area(variantSquare) == 12.0
@@ -1473,7 +1473,7 @@ suite "lfn backend — case object / discriminated union (#65)":
     check rightNode.rightVal == "hi"
 
 # ---------------------------------------------------------------------------
-# implicit result variable  (#36)
+# implicit result variable
 # ---------------------------------------------------------------------------
 
 lfnModule """
@@ -1497,7 +1497,7 @@ lfnModule """
   (set! result (* result (. d factor))))
 """, "result-test.lfn"
 
-suite "lfn backend — implicit result variable (#36)":
+suite "lfn backend — implicit result variable":
   test "set! result as the only body form returns it":
     check justResult() == 5
 
@@ -1513,18 +1513,18 @@ suite "lfn backend — implicit result variable (#36)":
 lfnModule """
 ; A typed do nested inside a typed proc each get their own independent
 ; `result` binding — the inner do's `result` legitimately shadows the
-; outer proc's `result` rather than colliding with it (#40).
+; outer proc's `result` rather than colliding with it.
 (proc nestedResult () (: int)
   (var g (do () (: int) (set! result 1)))
   (set! result (g)))
 """, "nested-result-test.lfn"
 
-suite "lfn backend — do/lambda implicit result variable (#40)":
+suite "lfn backend — do/lambda implicit result variable":
   test "a typed do nested in a typed proc gets its own independent result":
     check nestedResult() == 1
 
 # ---------------------------------------------------------------------------
-# named block / break-from (#41)
+# named block / break-from
 # ---------------------------------------------------------------------------
 
 lfnModule """
@@ -1581,7 +1581,7 @@ lfnModule """
   (. stmtPositionLog add 2))
 """, "named-block-test.lfn"
 
-suite "lfn backend — named block / break-from (#41)":
+suite "lfn backend — named block / break-from":
   test "fall-through value when break-from is never taken":
     check firstOver(@[1, 2, 3], 100) == -1
 
@@ -1614,7 +1614,7 @@ suite "lfn backend — named block / break-from (#41)":
     check stmtPositionLog == @[1, 2]
 
 # ---------------------------------------------------------------------------
-# catch / throw (#55)
+# catch / throw
 # ---------------------------------------------------------------------------
 
 lfnModule """
@@ -1631,10 +1631,10 @@ lfnModule """
   (catch :found
     (searchAt xs target 0)))
 
-; --- the natural loop-based idiom (#73 fix makes this compile): a `for`
+; --- the natural loop-based idiom (this compiles): a `for`
 ; loop containing an `if` whose taken branch `throw`s and whose other
-; branch is `nil`, as the tail of a `catch` body. Before #73 this ICE'd the
-; Nim compiler, so #55 originally routed around it with `searchAt` above. ---
+; branch is `nil`, as the tail of a `catch` body. Before the fix this ICE'd the
+; Nim compiler, so the first version routed around it with `searchAt` above. ---
 (proc findInListLoop ((xs [seq int]) (target int)) (: int)
   (catch :found
     (for (x xs)
@@ -1691,12 +1691,12 @@ lfnModule """
       -99)))
 """, "catch-throw-test.lfn"
 
-suite "lfn backend — catch / throw (#55)":
+suite "lfn backend — catch / throw":
   test "throw crosses a proc boundary to reach the enclosing catch":
     check findInList(@[3, 1, 4, 1, 5, 9], 4) == 4
     check findInList(@[3, 1, 4, 1, 5, 9], 7) == -1
 
-  test "throw from inside a for loop reaches its enclosing catch (#73)":
+  test "throw from inside a for loop reaches its enclosing catch":
     check findInListLoop(@[3, 1, 4, 1, 5, 9], 4) == 4
     check findInListLoop(@[3, 1, 4, 1, 5, 9], 7) == -1
 
@@ -1723,7 +1723,7 @@ suite "lfn backend — catch / throw (#55)":
     check mismatchLog == "same"
 
 # ---------------------------------------------------------------------------
-# prog1 / prog2 (#56)
+# prog1 / prog2
 # ---------------------------------------------------------------------------
 
 lfnModule """
@@ -1753,7 +1753,7 @@ lfnModule """
   (. progLog add "five"))
 """, "prog-test.lfn"
 
-suite "lfn backend — prog1 / prog2 (#56)":
+suite "lfn backend — prog1 / prog2":
   test "prog1 in expression position":
     check lfnExpr"(prog1 1 2 3)" == 1
     check lfnExpr"(var ((x 0)) (prog1 x (set! x 99)))" == 0
@@ -1777,7 +1777,7 @@ suite "lfn backend — prog1 / prog2 (#56)":
     check progLog == @["one", "two", "three", "four", "five"]
 
 # ---------------------------------------------------------------------------
-# labelled break / continue (#54)
+# labelled break / continue
 # ---------------------------------------------------------------------------
 
 lfnModule """
@@ -1832,7 +1832,7 @@ lfnModule """
     acc))
 
 ; --- break-from out of a labelled loop into an enclosing named block
-; still works (#41 interop) ---
+; still works ---
 (proc labelledLoopBreakFrom ((n int)) (: int)
   (block :outerBlock
     (var ((i 0))
@@ -1841,7 +1841,7 @@ lfnModule """
         (set! i (+ i 1))))
     -1))
 
-; --- behaviour change (#60): a bare `break` inside a *named* block now
+; --- behaviour change: a bare `break` inside a *named* block now
 ; exits the enclosing loop, not just the block — Nim's unlabelled `break`
 ; previously captured by the block's own (named or anonymous) `block:`.
 ; Bounded at 100 so a regression shows as a wrong value, not a hang. ---
@@ -1874,7 +1874,7 @@ lfnModule """
 
 ; --- shadowing at the Nim codegen level: an inner loop reusing the outer
 ; loop's label binds break/continue to the inner loop, and the outer
-; loop's own label is still usable afterwards (#54) ---
+; loop's own label is still usable afterwards ---
 (proc shadowedLabelBreak () (: int)
   (var ((count 0))
     (while :outer true
@@ -1885,7 +1885,7 @@ lfnModule """
     count))
 """, "labelled-loop-test.lfn"
 
-suite "lfn backend — labelled break / continue (#54)":
+suite "lfn backend — labelled break / continue":
   test "labelled break from a nested loop exits the outer loop":
     labelledBreakLog = @[]
     check labelledBreakOuter(3) == 1
@@ -1900,10 +1900,10 @@ suite "lfn backend — labelled break / continue (#54)":
   test "a labelled loop with no labelled break/continue behaves like an unlabelled one":
     check labelledSum(5) == 10   # 0+1+2+3+4
 
-  test "break-from escapes a labelled loop into an enclosing named block (#41 interop)":
+  test "break-from escapes a labelled loop into an enclosing named block":
     check labelledLoopBreakFrom(5) == 99
 
-  test "a bare break inside a named block now exits the loop, not the block (#60)":
+  test "a bare break inside a named block now exits the loop, not the block":
     check bareBreakThroughNamedBlock() == 0
 
   test "labelled break from a nested loop exits an outer for loop":
@@ -1918,11 +1918,11 @@ suite "lfn backend — labelled break / continue (#54)":
     check shadowedLabelBreak() == 1
 
 # ---------------------------------------------------------------------------
-# static-when — compile-time feature detection (#32)
+# static-when — compile-time feature detection
 # ---------------------------------------------------------------------------
 
 lfnModule """
-; OS detection (#32): exactly one clause is selected at compile time, so
+; OS detection: exactly one clause is selected at compile time, so
 ; this reduces to a plain string literal in the emitted Nim, portable to
 ; whatever platform actually runs the test suite.
 (const staticWhenPlatform
@@ -1932,7 +1932,7 @@ lfnModule """
     ((defined linux) "linux")
     (else "other")))
 
-; A name declared by every branch (#32's headline feature-detection use
+; A name declared by every branch (static-when's headline feature-detection use
 ; case) is visible at module scope regardless of which branch is selected —
 ; unlike LFN's runtime `when` (a plain `if`), this branch's body reaches
 ; top level with no enclosing Nim scope.
@@ -1952,7 +1952,7 @@ lfnModule """
     (set! staticWhenSideEffect 999)))
 """, "static-when-test.lfn"
 
-suite "lfn module backend — static-when (#32)":
+suite "lfn module backend — static-when":
   test "selects the branch matching the compiling platform's OS":
     check staticWhenPlatform.toLowerAscii == hostOS.toLowerAscii
 
@@ -1967,7 +1967,7 @@ suite "lfn module backend — static-when (#32)":
   test "an unmatched clause with no else contributes nothing":
     check staticWhenSideEffect == 0
 
-suite "lfn backend — static-when (#32)":
+suite "lfn backend — static-when":
   test "expression position selects a branch's value":
     check lfnExpr"""(static-when
       ((defined this_symbol_is_never_defined_32) 1)

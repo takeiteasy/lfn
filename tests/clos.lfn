@@ -15,11 +15,11 @@
 (var rexSpeaks (speak rex))
 (var genericSpeaks (speak genericAnimal))
 
-; :accessor generates a setter as well as a getter (#75).
+; :accessor generates a setter as well as a getter.
 (set! (animalName rex) "Fido")
 (var rexRenamed (animalName rex))
 
-; :initform slot defaults (#78) — a non-zero default (string and int) that
+; :initform slot defaults — a non-zero default (string and int) that
 ; make-instance applies when a slot is omitted, alongside an inherited slot
 ; (name, from Animal) that can still be passed explicitly.
 (defclass Cat (Animal)
@@ -36,7 +36,7 @@
 (var tomSound (catSound tom))
 (var tomLives (catLives tom))
 
-; :initarg (#85) — an external initializer name for a slot, alias not
+; :initarg — an external initializer name for a slot, alias not
 ; rename: an inherited slot's initarg (Animal's :nom, on Dog) still resolves
 ; even though defclass Dog never sees Animal's slots at macro-expand time;
 ; the field's own name (name/breed) still works too.

@@ -124,7 +124,7 @@ proc isNamedArg(sx: Syntax): bool =
 proc bindingTargets(binding: Syntax): seq[Syntax] =
   ## Returns the name symbol(s) to declare for a binding pair `(target
   ## value)` or an annotated binding triple `(target {.pragma.} value)`.
-  ## `target` is a bare symbol, a typed `(name type)` pair, or — per #12/#47 —
+  ## `target` is a bare symbol, a typed `(name type)` pair, or
   ## a destructuring pattern (a positional vector `[a b]` / `[head & rest]`
   ## or an object pattern `[:field ...]`), optionally nested, in which case
   ## every name bound by the pattern is returned.
@@ -183,7 +183,7 @@ proc sectionBindingParts(binding: Syntax; mutable: bool): tuple[targets: seq[Syn
   ## `(target {.pragma.})`, `(target {.pragma.} value)`. Unlike the local
   ## mutable-binding form (`bindingName`), a value may be omitted when the
   ## target carries an explicit type — but only for `var` sections; `const`
-  ## always requires a value, mirroring `lowerConst`. `target` may also (#47)
+  ## always requires a value, mirroring `lowerConst`. `target` may also
   ## be a destructuring pattern, in which case every name the pattern binds
   ## is returned; a pattern target never carries a type, so it always
   ## requires a value.
@@ -249,7 +249,7 @@ proc lowerIf(ctx: var LowerContext; sx: Syntax) =
   lowerExpr(ctx, sx.items[3])
 
 proc lowerStaticWhen(ctx: var LowerContext; sx: Syntax; requireElse: bool) =
-  ## `(static-when (test body…)… [(else body…)])` (#32) — Nim's compile-time
+  ## `(static-when (test body…)… [(else body…)])` — Nim's compile-time
   ## `when`. Each clause is lowered in its own child scope (rather than
   ## straight into the enclosing one) because the canonical feature-detection
   ## pattern declares the *same* name in several branches — e.g. a per-
@@ -339,7 +339,7 @@ proc lowerBreakFrom(ctx: var LowerContext; sx: Syntax) =
     lowerExpr(ctx, sx.items[2])
 
 proc lowerCatch(ctx: var LowerContext; sx: Syntax) =
-  ## Validates `(catch :tag body…)` (#55) — the dynamic-extent counterpart to
+  ## Validates `(catch :tag body…)` — the dynamic-extent counterpart to
   ## `block`/`break-from`: unlike a named `block`, a `catch` is not pushed
   ## onto `ctx.namedBlocks`, since matching a `throw` to it happens at
   ## runtime by tag equality, not lexically at compile time. There is
@@ -355,7 +355,7 @@ proc lowerCatch(ctx: var LowerContext; sx: Syntax) =
   lowerBody(ctx, sx.items.toOpenArray(2, sx.items.high), sx)
 
 proc lowerThrow(ctx: var LowerContext; sx: Syntax) =
-  ## Validates `(throw :tag value)` (#55) — a value is always required (unlike
+  ## Validates `(throw :tag value)` — a value is always required (unlike
   ## `break-from`'s optional value): the carried type is inferred at the
   ## `catch` site from `typeof(body)`, so a valueless throw reaching a
   ## value-producing catch would have no type to unify with.
@@ -371,7 +371,7 @@ proc lowerSet(ctx: var LowerContext; sx: Syntax) =
   ## `set!` accepts a plain symbol (a mutable local) or a *place*: `(. o f)`,
   ## `(at s i)`, `(slice s a b)`, or an accessor call `(f a...)` where `f` is
   ## a plain identifier — the last lowers to a call on the derived setter
-  ## name `f=` (see #75). Place targets deliberately impose no mutability
+  ## name `f=`. Place targets deliberately impose no mutability
   ## requirement of their own: unlike a plain symbol, `o.field = v` is legal
   ## Nim even when `o` is a `let`-bound `ref object` (the common
   ## `(let ((rex (make-instance Dog ...))) (set! (. rex name) "Rex"))` case),
@@ -411,7 +411,7 @@ proc lowerSet(ctx: var LowerContext; sx: Syntax) =
   lowerExpr(ctx, sx.items[2])
 
 proc lowerParam(ctx: var LowerContext; param: Syntax) =
-  ## Accepts a bare symbol `x`; `(x Type)`; `(x Type default)` (#77) — the
+  ## Accepts a bare symbol `x`; `(x Type)`; `(x Type default)` — the
   ## default is any expression, with no compile-time-evaluable restriction
   ## (unlike an object field default, see `checkObjectField`); or a
   ## destructured `([a b] Point)`, which may not carry a default since its
@@ -429,7 +429,7 @@ proc lowerParam(ctx: var LowerContext; param: Syntax) =
     raiseCompilerError(param.items[2].span, "a destructured parameter cannot have a default value")
   elif param.kind == sxList and param.items.len == 2 and param.items[0].kind == sxVector and
       (param.items[1].kind == sxSymbol or param.items[1].kind == sxVector):
-    # A destructured parameter (#47) — `([a b] Point)` — must carry an
+    # A destructured parameter — `([a b] Point)` — must carry an
     # explicit type: Nim formal params feed the pattern's synthetic carrier
     # param directly, and that param always needs a concrete type.
     validateTypeReference(param.items[1], "parameter type")
@@ -445,7 +445,7 @@ proc lowerParam(ctx: var LowerContext; param: Syntax) =
 proc findSymbolRef(sx: Syntax; keys: seq[string]): Syntax =
   ## Returns the first symbol node under `sx` whose `symbolKey` is in `keys`,
   ## or `nil` if none is found. Used by `lowerLambda` to detect a `do`
-  ## parameter default referencing an earlier parameter (#86) — a plain,
+  ## parameter default referencing an earlier parameter — a plain,
   ## unscoped name walk. A default containing a nested binding form that
   ## shadows one of `keys` (e.g. a `let` re-binding the same name) would
   ## still be conservatively flagged; full scope-tracking inside a default
@@ -464,7 +464,7 @@ proc findSymbolRef(sx: Syntax; keys: seq[string]): Syntax =
 proc checkLambdaParamDefault(param: Syntax; earlierParamKeys: seq[string]) =
   ## A `do` parameter default that references an earlier parameter in the
   ## same list is accepted by `lowerParam`/`emitParam` (and works for a
-  ## `proc`, #77) but miscompiles for `do`: Nim carries the default in the
+  ## `proc`) but miscompiles for `do`: Nim carries the default in the
   ## anonymous proc's *type*, and any call made through that proc value —
   ## which a `do` almost always is, being bound to a variable — fails at the
   ## C stage with an undeclared-identifier error. This reproduces even with
@@ -472,7 +472,7 @@ proc checkLambdaParamDefault(param: Syntax; earlierParamKeys: seq[string]) =
   ## hits it once a *reference* to it is called through a proc-typed value
   ## rather than called directly by name — confirmed against Nim 2.2.10.
   ## There is no codegen fix, so this is rejected at lowering time for `do`
-  ## specifically; `proc`/`method`/`func`/`converter` keep the #77 feature.
+  ## specifically; `proc`/`method`/`func`/`converter` keep the default-value feature.
   if param.kind == sxList and param.items.len == 3 and param.items[0].kind == sxSymbol and
       (param.items[1].kind == sxSymbol or param.items[1].kind == sxVector):
     let hit = findSymbolRef(param.items[2], earlierParamKeys)
@@ -494,7 +494,7 @@ proc lowerLambda(ctx: var LowerContext; sx: Syntax) =
   let savedNamedBlocks = ctx.namedBlocks
   ctx.namedBlocks = @[]
   # A `do` with an explicit `(: type)` return clause gets Nim's implicit
-  # mutable `result`, same as proc/method/func/converter (see #36); declared
+  # mutable `result`, same as proc/method/func/converter; declared
   # before params so a param named `result` raises the usual duplicate-binding
   # error rather than silently shadowing it.
   if bodyStart == 3:
@@ -644,7 +644,7 @@ proc lowerVarDecl(ctx: var LowerContext; sx: Syntax) =
   var hasType = false
   var hygieneId = 0
   # Accept `name` (plain symbol) or `(name type)` (typed form). `hygieneId`
-  # carries a #62/#84 hygienic-rename id through to `declare` below — a
+  # carries a hygienic-rename id through to `declare` below — a
   # freshly-`newSymbol`'d name defaults to 0, which would otherwise silently
   # re-key a hygienic declaration as if it were a plain same-spelling name,
   # producing a false "duplicate binding" against an unrelated caller symbol
@@ -807,8 +807,7 @@ proc lowerNew(ctx: var LowerContext; sx: Syntax) =
     lowerExpr(ctx, field.items[1])
 
 proc lowerTupleNew(ctx: var LowerContext; sx: Syntax) =
-  ## Validates `(tuple-new Type (field value) …)` — named tuple construction
-  ## (#35). Mirrors `lowerNew`, but requires at least one field: an empty
+  ## Validates `(tuple-new Type (field value) …)` — named tuple construction. Mirrors `lowerNew`, but requires at least one field: an empty
   ## tuple constructor has no use case here and Nim's `()` reads as `void`,
   ## not an empty tuple.
   if sx.items.len < 3:
@@ -924,11 +923,11 @@ proc lowerMatchPattern(ctx: var LowerContext; pattern: Syntax)
 
 proc lowerMatchObjectPattern(ctx: var LowerContext; pattern: Syntax) =
   ## Validates a `match` object pattern `[:field1 target1? :field2 target2? …]`
-  ## (#48) and declares every name its targets bind. Unlike #47's destructuring
+  ## and declares every name its targets bind. Unlike the destructuring
   ## object patterns, a target here is a full match pattern (recursing into
   ## `lowerMatchPattern`) rather than a plain binding target — so `:kind
   ## 'skCircle` is a *test*, not just a bind. A bare key with no target keeps
-  ## #47's shorthand meaning: bind a name equal to the field.
+  ## the shorthand meaning: bind a name equal to the field.
   var seenFields: seq[string] = @[]
   var i = 0
   while i < pattern.items.len:
@@ -953,24 +952,24 @@ proc lowerMatchObjectPattern(ctx: var LowerContext; pattern: Syntax) =
 
 proc lowerMatchPattern(ctx: var LowerContext; pattern: Syntax) =
   ## Validates a single `match` pattern and declares any names it binds.
-  ## Mirrors backend.nim's `emitMatchTest`/`emitMatchBindings` (see #43 for
-  ## the general lower.nim/backend.nim shape-duplication this follows).
+  ## Mirrors backend.nim's `emitMatchTest`/`emitMatchBindings` (the general
+  ## lower.nim/backend.nim shape-duplication this follows).
   ##
-  ## Pattern kinds (#13): a literal (nil/bool/int/float/string) matches by
+  ## Pattern kinds: a literal (nil/bool/int/float/string) matches by
   ## equality and binds nothing; `_` matches anything and binds nothing; any
   ## other bare symbol matches anything and binds that name; `'sym` (the
   ## reader's quote sugar) matches by equality against the symbol `sym` —
   ## e.g. an enum label or a module-level const; a vector pattern
-  ## destructures like #12's `let`/`var` patterns, reusing `validatePattern`.
+  ## destructures like `let`/`var` patterns, reusing `validatePattern`.
   ##
-  ## Object patterns (#48) test the scrutinee's fields — each field's target
+  ## Object patterns test the scrutinee's fields — each field's target
   ## is itself a match pattern, handled by `lowerMatchObjectPattern` rather
-  ## than delegating to `validatePattern` (#47's destructuring object
+  ## than delegating to `validatePattern` (the destructuring object
   ## patterns only ever bind, never test). Positional vector patterns keep
   ## delegating to `validatePattern` unchanged: their elements stay
   ## symbol/`_`/nested-vector only, with no equivalent test-recursion.
   ##
-  ## `(of Type)` / `(of Type pattern)` (#48) tests the scrutinee's runtime
+  ## `(of Type)` / `(of Type pattern)` tests the scrutinee's runtime
   ## type via Nim's `of` — for `ref object of Base` inheritance (including
   ## CLOS-lite `defclass` hierarchies) — and, if a nested pattern is given,
   ## matches it against a `Type(...)` downcast. `Type` is a type name, not a
@@ -1228,7 +1227,7 @@ proc lowerTupleType(sx: Syntax) =
 proc checkObjectField(ctx: var LowerContext; field: Syntax; seen: var Table[string, bool]) =
   ## Validates one `(name Type)` / `(name {.p.} Type)` / `(name Type default)`
   ## / `(name {.p.} Type default)` field — shared by `lowerObjectType`'s
-  ## plain-field loop and `checkVariantBranch`'s per-tag field lists (#65),
+  ## plain-field loop and `checkVariantBranch`'s per-tag field lists,
   ## since a field inside a `case`/`of` branch has exactly the same shape as
   ## one in the flat part of the body. `seen` is threaded through both so a
   ## name can't collide across branches, or with a plain field, or with the
@@ -1266,7 +1265,7 @@ proc isElseClause(sx: Syntax): bool =
   sx.kind == sxList and sx.items.len > 0 and sx.items[0].isSymbol("else")
 
 proc checkVariantBranch(ctx: var LowerContext; branch: Syntax; seen: var Table[string, bool]) =
-  ## Validates one variant branch of a `case` clause (#65): `(of tag
+  ## Validates one variant branch of a `case` clause: `(of tag
   ## field…)`, `(of [tag1 tag2 …] field…)` (multiple tags sharing one
   ## branch), or `(else field…)`. Zero fields is valid — an empty branch
   ## (`(of skPoint)`) lowers to Nim's `discard` record list.
@@ -1298,7 +1297,7 @@ proc lowerObjectType(ctx: var LowerContext; sx: Syntax) =
   ## base type for inheritance. After that: zero or more plain fields, then
   ## at most one `(case name Type)` clause, which if present must be
   ## followed by one or more variant branches running to the end of the
-  ## body (#65) — no plain fields, and no second `case`, after the first
+  ## body — no plain fields, and no second `case`, after the first
   ## branch. `of`/`else` appearing before any `case` clause is rejected with
   ## a targeted message rather than falling through to the generic
   ## "object field must be (name Type)" error.
@@ -1386,7 +1385,7 @@ proc checkEnumValueName(name: Syntax; seen: var Table[string, bool]) =
   ## symbol entry or the name slot of a `(Name value)` pair. Routes the
   ## export-marker check through `splitExportMarker`, the same helper every
   ## other declaration site uses (see `validateExportedDecl` above), so
-  ## escaped names (`|...|`, #46) are handled consistently rather than via an
+  ## escaped names (`|...|`) are handled consistently rather than via an
   ## ad hoc `endsWith("*")` check.
   if name.kind != sxSymbol:
     raiseCompilerError(name.span, "enum value name must be a symbol")

@@ -1,4 +1,4 @@
-## The `lfn repl` session engine (#14) — an interactive read/expand/compile/
+## The `lfn repl` session engine — an interactive read/expand/compile/
 ## run loop backed by an actual `nim c` per accepted input, rather than any
 ## kind of interpreter. See `man/repl.md` for the user-facing model this
 ## implements: full-session replay (every accepted input is kept in a
@@ -449,7 +449,7 @@ proc tryAddInput*(session: var ReplSession; source: string; forms: seq[Syntax]):
   # per input; a shared nimcache (below) only avoids recompiling
   # `lfn/compiler` and the preamble each launch, not the session's own
   # growing source. Incremental compilation strategies are tracked as a
-  # follow-up (#92).
+  # follow-up (https://github.com/takeiteasy/lfn/issues/7).
   var compileArgs = @["c", "--hints:off", "--nimcache:" & sharedNimcacheDir(), "--out:" & exePath]
   let srcPath = repoSrcPath()
   if srcPath.len > 0:
@@ -474,7 +474,7 @@ proc tryAddInput*(session: var ReplSession; source: string; forms: seq[Syntax]):
   # changes what an *earlier* entry now produces, the new output no longer
   # starts with the previous run's, and the whole thing is reprinted rather
   # than just the genuinely new part (see man/repl.md's "Known
-  # limitations"). Tracked as a follow-up (#93); a real diff, or capturing
+  # limitations"). Tracked as a follow-up (https://github.com/takeiteasy/lfn/issues/8); a real diff, or capturing
   # each entry's own output separately instead of the whole process's
   # stdout, would fix this properly.
   let newSuffix =

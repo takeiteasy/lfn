@@ -10,7 +10,7 @@
 Clone the repository and build the CLI:
 
 ```sh
-git clone https://todo.sr.ht/~takeiteasy/lfn
+git clone https://github.com/takeiteasy/lfn
 cd lfn
 nimble build
 ```

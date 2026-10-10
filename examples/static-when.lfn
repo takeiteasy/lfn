@@ -1,4 +1,4 @@
-; Compile-time feature detection with `static-when` (#32).
+; Compile-time feature detection with `static-when`.
 ;
 ; Unlike the preamble `when` macro (a runtime `if`), `static-when` maps to
 ; Nim's `when`: exactly one clause is selected at *compile* time, the other

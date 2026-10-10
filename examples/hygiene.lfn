@@ -8,7 +8,7 @@
 
 (echo (hygienic-sum))
 
-; Automatic template hygiene (#11): a macro's own literal `let`/`var`/`do`/
+; Automatic template hygiene: a macro's own literal `let`/`var`/`do`/
 ; `for` bindings are renamed automatically — no explicit gensym needed. The
 ; macro below binds its own `tmp`, and the caller separately binds its own
 ; `tmp`; the two don't collide even though the macro substitutes the
