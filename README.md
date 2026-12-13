@@ -2,6 +2,9 @@
 
 **LFN** is a Lisp dialect that compiles to Nim. It processes s-expressions into Nim AST via macros, giving you Lisp syntax with full access to the Nim ecosystem and type system. Inspired by [Hylang](https://hylang.org/). Docs are hosted [here](https://takeiteasy.github.io/lfn/), and release builds are [here](https://github.com/takeiteasy/lfn/tags).
 
+> [!NOTE]
+> This project was made largely or entirely with AI.
+
 ## Quick example
 
 ```lisp
