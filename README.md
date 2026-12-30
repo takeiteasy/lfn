@@ -56,6 +56,8 @@ The `examples/` directory contains runnable `.lfn` programs covering types, loop
 
 ## License
 
+Programs you build with `lfn compile` are yours to license as you like: the [Built Program Exception](LICENSE-EXCEPTION.md) covers the parts of lfn inside them. An application that imports lfn as a library follows the GPL.
+
 ```
 LFN — Lisp Flavoured Nim
 Copyright (C) 2025 George Watson
